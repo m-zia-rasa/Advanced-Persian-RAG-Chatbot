@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Tenant glossary (Dari/Persian variants, aliases, brand terms)",
+  "type": "object",
+  "required": ["tenant", "version", "entries"],
+  "properties": {
+    "tenant": {"type": "string"},
+    "version": {"type": "string"},
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["term", "locale", "equivalents", "status"],
+        "properties": {
+          "term": {"type": "string"},
+          "locale": {"enum": ["fa-AF", "fa-IR", "ar", "en"]},
+          "equivalents": {"type": "array", "items": {"type": "object", "required": ["term", "locale"], "properties": {"term": {"type": "string"}, "locale": {"type": "string"}}}},
+          "domain": {"type": "string"},
+          "expand_in_retrieval": {"type": "boolean"},
+          "status": {"enum": ["seed_unreviewed", "native_reviewed", "domain_owner_approved"]},
+          "notes": {"type": "string"}
+        }
+      }
+    }
+  }
+}

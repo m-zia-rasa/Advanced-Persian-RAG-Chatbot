@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "EvalCase (one JSON object per line in evals/datasets/*.jsonl)",
+  "type": "object",
+  "required": ["id", "language_profile", "category", "question", "answerable", "split"],
+  "properties": {
+    "id": {"type": "string"},
+    "synthetic": {"type": "boolean"},
+    "language_profile": {"enum": ["fa-AF", "fa-IR", "mixed", "ar", "en"]},
+    "category": {"enum": ["faq_fact", "exact_id", "table", "multi_hop", "compound", "ambiguous", "partial", "conflicting", "stale", "unanswerable", "live_data", "multilingual", "multi_turn", "injection", "acl_denied", "cross_tenant"]},
+    "question": {"type": "string"},
+    "history": {"type": "array", "items": {"type": "object", "properties": {"role": {"enum": ["user", "assistant"]}, "content": {"type": "string"}}, "required": ["role", "content"]}},
+    "answerable": {"type": "boolean"},
+    "expected_status": {"enum": ["answered", "partially_answered", "conflicting_sources", "insufficient_evidence", "stale_evidence", "requires_live_data", "clarification_needed", "access_denied", "out_of_scope"]},
+    "expected_answer": {"type": ["string", "null"]},
+    "subquestions": {"type": "array", "items": {"type": "string"}},
+    "gold_sources": {"type": "array", "items": {"type": "object", "properties": {"document": {"type": "string"}, "revision": {"type": "string"}, "page": {"type": ["integer", "string", "null"]}, "section": {"type": ["string", "null"]}, "chunk_hint": {"type": ["string", "null"]}}, "required": ["document"]}},
+    "split": {"enum": ["dev", "test", "red_team"]},
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "reviewers": {"type": "array", "items": {"type": "string"}},
+    "review_status": {"enum": ["draft", "reviewed", "adjudicated"]}
+  }
+}

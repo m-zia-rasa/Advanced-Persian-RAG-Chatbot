@@ -1,0 +1,9 @@
+{
+  "tenant": "example",
+  "version": "0.0.1-seed",
+  "entries": [
+    {"term": "موتر", "locale": "fa-AF", "equivalents": [{"term": "خودرو", "locale": "fa-IR"}], "domain": "general", "expand_in_retrieval": true, "status": "seed_unreviewed", "notes": "Seed example only - must be curated with native speakers and domain owners."},
+    {"term": "شفاخانه", "locale": "fa-AF", "equivalents": [{"term": "بیمارستان", "locale": "fa-IR"}], "domain": "general", "expand_in_retrieval": true, "status": "seed_unreviewed", "notes": "Seed example only."},
+    {"term": "پوهنتون", "locale": "fa-AF", "equivalents": [{"term": "دانشگاه", "locale": "fa-IR"}], "domain": "general", "expand_in_retrieval": true, "status": "seed_unreviewed", "notes": "Seed example only."}
+  ]
+}
