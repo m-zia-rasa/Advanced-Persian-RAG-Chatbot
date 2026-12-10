@@ -203,14 +203,14 @@ Do: confirm what the agent can run itself (sandbox) vs what the owner must run (
 **0.1 Audit the Zeb-Hazaragi chatbot (read-only)** `[C]`
 Do: read repo `m-zia-rasa/zeb-hazara` (chatbot code, prompts, data files, deployment config). Trace: ingestion → preprocessing → chunking → embedding → storage → retrieval → generation → citations. List what is reusable, prototype-only, missing. **Do not copy secrets; flag any committed secret to the owner immediately.** Out: `docs/audit/zeb-hazara-audit.md`. Verify: every pipeline stage has a "what it does / file path / limitation" entry; reuse/replace table exists. Refs: [V0 §18 Phase 0] [RM §15 Phase 0]
 
-**0.2 Capture baseline behaviour** `[H]` `RUN-LOCALLY`
-Do: run the existing chatbot unchanged; record 15–20 real Q&A pairs (incl. Dari phrasing, failures) with screenshots or copied output. Out: `docs/audit/zeb-baseline.md`. Verify: each item has question, answer, expected behaviour. Refs: [V0 §18 Phase 0]
+**0.2 Capture baseline behaviour (OPTIONAL, D-022)** `[H]` `RUN-LOCALLY`
+Do: the Zeb Hazaragi chatbot is only a simple example, not the foundation. If the owner wishes, run it unchanged and record 15 Q&A pairs (and export its DB definitions) to document the old behaviour. Skipping this step does not block any later step. Out: `docs/audit/zeb-baseline.md` (if done). Verify: each item has question, answer, expected behaviour. Refs: [V0 §18 Phase 0]
 
 **0.3 Requirements and assumptions register** `[C+H]`
 Do: from the Project Profile + audit, write requirements, constraints, open questions, assumptions, risk register (seed from [RM §21]). Out: `docs/requirements.md`. Verify: every unknown is an explicit assumption with an owner. Refs: [RM §18.1, §21]
 
-**0.4 Seed evaluation set and synthetic corpus** `[C+H]` `NEEDS-HUMAN-DATA`
-Do: create 30–50 questions over a small synthetic/anonymised corpus (retail + telecom style), covering the categories in [V0 §16.1]; tag `fa-AF` vs `fa-IR`; include unanswerable, exact-code, table, compound and injection cases. Native Dari speaker reviews. Out: `evals/corpus_synthetic/`, `evals/datasets/seed_v0.jsonl`, `evals/README.md` (schema). Verify: ≥ 30 cases, ≥ 10 Dari-tagged, reviewer sign-off recorded. Refs: [V0 §16.1] [RM §14.1]
+**0.4 Seed evaluation set and synthetic corpus** `[C+H]`
+Do: the synthetic corpus already exists (`evals/corpus_synthetic/shop/`, 6 documents, ground truth + deliberate traps in its `FACTS.md`, see D-019). Write 30–50 questions over it covering the categories in [V0 §16.1]; tag `fa-AF` vs `fa-IR` phrasing; include unanswerable, exact-code, table, compound, stale/conflicting and injection cases. Owner does an informal Dari read-through (no formal reviewer, D-016). Out: `evals/corpus_synthetic/`, `evals/datasets/seed_v0.jsonl`, `evals/README.md` (schema). Verify: ≥ 30 cases, ≥ 10 Dari-tagged, every case's gold source verified against `FACTS.md`, owner read-through recorded. Refs: [V0 §16.1] [RM §14.1]
 
 **0.5 Freshness research on candidates** `[C]` `RESEARCH`
 Do: for every candidate in Appendix A, check the current model card / docs: latest revision, **licence**, size/hardware need, Persian/Dari evidence, maintenance status; also check whether newer strong multilingual embedding/reranker/OCR options appeared since 2026-12-07; re-check PTEB per-task retrieval numbers. Out: `docs/research/candidates-2026-12.md` (source URL + date per claim); Appendix A statuses updated. Verify: no candidate left `UNVERIFIED` without a stated reason. Refs: [V0 §10] [RM §10]
@@ -222,7 +222,7 @@ Do: build from [RM §13.3] and [V0 §13]; add trust-boundary diagram, assets, at
 Do: draw logical + deployment diagrams (Mermaid). Write ADRs: 001 Postgres+pgvector · 002 lexical strategy · 003 queue/worker · 004 parser/OCR strategy · 005 tenancy model & RLS · 006 auth approach · 007 **hosting profile (Compose vs managed Postgres such as Supabase; check pgvector support, RLS, pooling behaviour with transaction-local settings, storage, licence/cost)** · 008 LLM serving profile. Out: `docs/ARCHITECTURE.md`, `docs/adr/ADR-001…008.md`. Verify: each ADR has context, options, decision, evidence, consequences, revisit-trigger. Refs: [V0 §3] [RM §4–5]
 
 **0.8 Phase 0 report and gate** `[C+H]`
-**Gate 0:** existing behaviour understood and regression-protected; no core DB/model decision made without evidence; seed eval set exists; owner approves ADRs.
+**Gate 0:** the existing chatbot is reviewed and its reusable ideas identified (audit); no core DB/model decision made without evidence; seed eval set exists; owner approves ADRs.
 
 ---
 
@@ -277,8 +277,8 @@ Do: span mapping so any normalized hit maps back to source offsets. Verify: roun
 **2.5 Tokenization adapter and Hazm evaluation** `[C]` `RESEARCH` `RUN-LOCALLY`
 Do: tokenizer interface; evaluate Hazm vs Parsivar/custom rules on Dari + Iranian Persian examples; **no aggressive stemming or stop-word removal by default**. Out: adapter + decision note in `docs/research/tokenization.md`. Verify: no meaning reversal (negation, exceptions) in tests. Refs: [V0 §6.3] [RM §6.2]
 
-**2.6 Dari locale profile and glossary** `[C+H]` `NEEDS-HUMAN-DATA`
-Do: locale profiles `fa-AF`, `fa-IR`, `ar`, `en`, `auto`; per-tenant glossary/alias schema (e.g. موتر/خودرو, شفاخانه/بیمارستان, پوهنتون/دانشگاه — seed only, curated with native speakers); alias expansion for retrieval; answer-language control. Out: glossary schema + seed file. Verify: native reviewer approves seed; expansion is configurable per tenant. Refs: [V0 §6.4]
+**2.6 Dari locale profile and glossary** `[C+H]`
+Do: locale profiles `fa-AF` and `fa-IR` (V1 is Persian/Dari only, D-022); the profile mechanism must let other languages (e.g. `ps`, `en`, `ar`) be added later by configuration; per-tenant glossary/alias schema (e.g. موتر/خودرو, شفاخانه/بیمارستان, پوهنتون/دانشگاه — seed only); alias expansion for retrieval; answer-language control (accept Persian and Dari questions; answer in Dari when possible, else Persian — owner requirement). **An empty glossary is valid** (D-016). Out: glossary schema + seed file. Verify: platform works with an empty glossary; expansion is configurable per tenant; owner reads the seed. Refs: [V0 §6.4]
 
 **2.7 Mixed-script handling and language detection** `[C]`
 Do: Persian+English+Arabic quotes, URLs, emails, formulas; language detection/explicit profile. Verify: Arabic quotation preserved verbatim in evidence text. Refs: [V0 §6.5]
@@ -309,7 +309,7 @@ Do: encoding detection, structure heuristics, Persian line-break artifacts. Veri
 Do: headings, paragraphs, lists, tables (merged cells), headers/footers, footnotes via python-docx/Docling adapter. Verify: fixtures with nested headings and complex tables extract with zero dropped elements (counted). Refs: [RM §7.3]
 
 **3.6 Digital PDF parser** `[C]` `RESEARCH`
-Do: PyMuPDF blocks/words with coordinates; reading-order repair; RTL columns and tables; page provenance. Verify: multi-column + RTL table fixtures; page coverage = pages in file. Refs: [RM §7.3]
+Do: PyMuPDF blocks/words with coordinates; reading-order repair; RTL columns and tables; page provenance. **Known problem (L-001):** the synthetic PDFs' text layers contain swapped lam-alef («کاال»), displaced hamza and glued digits — compare several extractors on `evals/corpus_synthetic/shop/PDF/` and design detection/repair or OCR/review routing. Verify: multi-column + RTL table fixtures; page coverage = pages in file; lam-alef/garbling cases detected by the quality gate. Refs: [RM §7.3]
 
 **3.7 Scan detection, OCR route and page images** `[C]` `RESEARCH`
 Do: per-page text-density detection; OCR adapter (PaddleOCR PP-OCRv5 Arabic/Persian candidate; Docling OCR orchestration option); store page images + confidence. Verify: scanned fixture routed to OCR, digital pages not. Refs: [V0 §7.5] [RM §7.3]

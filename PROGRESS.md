@@ -4,28 +4,32 @@
 
 ## Current state
 
-- **Current phase:** 0A — Bootstrap
-- **Current step:** 0A.1 — Create the GitHub repository and commit the stage-1 files `[H]`
-- **Last completed step:** (none)
-- **Last updated:** 2026-12-09 · by: planning session (stage 1)
+- **Current phase:** 0 — Audit, discovery and architecture freeze
+- **Current step:** 0.3 — Requirements and assumptions register `[C+H]` (0.2 is optional)
+- **Last completed step:** 0A.4 (0A.1, 0A.2, 0A.4 done; 0A.3 waiting for the owner's Git sync; 0.1 audit written)
+- **Last updated:** 2026-12-10
 - **Milestone:** none reached yet (M1 after Phase 6, M2 after Phase 8, M3 after Phase 10)
 
 ## Blockers / waiting on the owner
 
-- 0A.1: owner creates the repo and uploads the stage-1 files (see `docs/HUMAN_TASKS.md`).
-- 0A.2: owner answers the project-profile questions (`docs/HUMAN_TASKS.md` §4).
+- Sync the latest kit into the repo using Git (`docs/HUMAN_TASKS.md` §9): adds the audit, project profile, sample corpus incl. the 4 binary documents, eval seed set, and the hidden files `.gitignore`, `.env.example`, `.claude/**` that web upload skipped.
+- Optional: grant the GitHub connector **write** permission so the agent can commit directly (D-023); a test push returned 403 on 2026-12-10.
+- Optional: read `evals/datasets/seed_v0.md` and report wrong lines (step 0.4).
+- Optional: step 0.2 (old-chatbot baseline).
+- Repo is public for now. Before making it private again, check that the connector can still read it.
 
 ## Open questions (decide early; each needs an answer or an explicit assumption)
 
 | # | Question | Needed by | Answer / assumption |
 |---|---|---|---|
-| Q1 | Available hardware for dev and pilot (GPU? RAM? OS?) | 0A.2 | — |
-| Q2 | LLM approach for dev/pilot: hosted API vs self-hosted; monthly budget | 0A.2 / ADR-008 | — |
-| Q3 | Hosting profile for dev/pilot: Docker Compose on own machine/server vs managed Postgres (e.g. Supabase) | ADR-007 | — |
-| Q4 | First pilot tenant/domain (shop? telecom? organisation?) and expected users | 0A.2 | — |
-| Q5 | Do real sample documents exist (5–10, anonymised)? Any scanned PDFs? | 0.4 / 3.8 | — |
-| Q6 | Who is the native Dari reviewer for glossary/answers? | 0.4 / 2.6 | — |
-| Q7 | Default answer language/profile (Dari `fa-AF` vs Iranian `fa-IR`) | 2.6 | — |
+| Q1 | Available hardware for dev and pilot (GPU? RAM? OS?) | 0A.2 | ANSWERED: Windows 11 Dell laptop, i7 8th gen, 16 GB, no GPU; Colab free GPU sometimes |
+| Q2 | LLM approach for dev/pilot: hosted API vs self-hosted; monthly budget | 0A.2 / ADR-008 | PARTIAL: free hosted APIs preferred; budget unknown → research (D-018) |
+| Q3 | Hosting profile for dev/pilot: Docker Compose on own machine/server vs managed Postgres (e.g. Supabase) | ADR-007 | PARTIAL: cloud pilot preferred, laptop feasibility unknown → ADR-007 + step 1.2 (D-020) |
+| Q4 | First pilot tenant/domain (shop? telecom? organisation?) and expected users | 0A.2 | ANSWERED: Claude chose online shop (D-017); users unknown → assume demo scale |
+| Q5 | Do real sample documents exist (5–10, anonymised)? Any scanned PDFs? | 0.4 / 3.8 | ANSWERED: Claude prepared 6 synthetic docs (D-019); no scanned samples yet; real docs later |
+| Q6 | Who is the native Dari reviewer for glossary/answers? | 0.4 / 2.6 | ANSWERED: none wanted (D-016); owner reads informally |
+| Q8 | Do Pashto and English remain in scope? | 2.6 / 6.4 | ANSWERED 2026-12-09: Persian/Dari only for V1; other languages added later by the owner (design stays language-configurable) |
+| Q7 | Default answer language/profile (Dari `fa-AF` vs Iranian `fa-IR`) | 2.6 | ANSWERED: accept both; answer Dari preferably, Persian acceptable |
 
 ## Stage status of the planning kit
 
@@ -38,16 +42,16 @@
 Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report written) · `[!]` blocked
 
 **Phase 0A — Bootstrap**
-- [ ] 0A.1 Create repo + commit stage-1 files
-- [ ] 0A.2 Fill Project Profile
-- [ ] 0A.3 Install stage-2 agent kit (files created; mark done when committed to the repo)
-- [ ] 0A.4 Record execution environments
+- [x] 0A.1 Create repo + commit stage-1 files (repo `m-zia-rasa/Advanced-Persian-RAG-Chatbot`, public for now, 2026-12-10)
+- [x] 0A.2 Fill Project Profile (`docs/PROJECT_PROFILE.md`, 2026-12-09)
+- [ ] 0A.3 Install stage-2 agent kit — hidden files (`.gitignore`, `.env.example`, `.claude/**`) are still missing in the repo because web upload skips dotfiles; the agent's push failed (403). Fix: owner syncs with Git (`docs/HUMAN_TASKS.md` §9)
+- [x] 0A.4 Record execution environments (`docs/WORKFLOW.md` §4, verified 2026-12-10)
 
 **Phase 0 — Audit, discovery, architecture freeze**
-- [ ] 0.1 Audit Zeb-Hazaragi chatbot
-- [ ] 0.2 Capture baseline behaviour
+- [x] 0.1 Audit Zeb-Hazaragi chatbot (PARTIAL: code read, DB definitions missing — `docs/audit/zeb-hazara-audit.md`; full close after owner supplies DB definitions in 0.2)
+- [ ] 0.2 Capture baseline behaviour (OPTIONAL — D-022; skipping is fine)
 - [ ] 0.3 Requirements & assumptions register
-- [ ] 0.4 Seed eval set + synthetic corpus
+- [~] 0.4 Seed eval set + synthetic corpus (50 cases drafted in `evals/datasets/seed_v0.jsonl`; waiting for the owner's informal read-through of `seed_v0.md`)
 - [ ] 0.5 Freshness research on candidates
 - [ ] 0.6 Threat model
 - [ ] 0.7 Architecture diagram + ADRs 001–008
@@ -171,9 +175,15 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 
 ## Session log (newest first; one line each)
 
+- 2026-12-10 — Delivery model D-023 (direct commits) attempted: test push failed with 403 (read-only connector) → fallback = whole project kept in the sandbox, ZIP + commit messages per phase. Sandbox facts verified (clone/pip OK; no Docker/Postgres; HF and LLM APIs blocked). Repo holds an older kit version and lacks hidden files → one-time Git sync requested (HUMAN_TASKS §9).
+- 2026-12-10 — Delivery model changed to direct commits (D-023). Sandbox facts verified (clone/pip OK; no Docker/Postgres; HF and LLM APIs blocked). Dotfiles pushed to repo by the agent. Repo found to hold an older kit version → owner asked to upload the latest ZIP once.
+- 2026-12-09 — Owner decisions: V1 = Persian/Dari only; the old chatbot is just an example, not the foundation; step 0.2 made optional (D-022). Kit re-delivered as one ZIP.
+- 2026-12-09 — 0.1 audit written (10 findings; key: no document lifecycle, identifiers damaged by normalizer, chatbot DB objects not in repo, unvalidated citations). Old ≈45-question eval set earmarked as regression baseline (D-021). Repo `m-zia-rasa/Advanced-Persian-RAG-Chatbot` still invisible to the GitHub connector (404; owner says private + all repos selected) — kit must be delivered as ZIP until fixed.
+- 2026-12-09 — 0.4 drafted: 50 seed eval cases (44 fa-AF, 6 fa-IR; 1 conflicting, 2 live-data, 2 not-in-corpus, 1 ambiguous, 2 injection, 4 arithmetic) validated against schema; GitHub connector could not see the owner's new repo (404 / not in search) — need exact repo name or access.
+- 2026-12-09 — 0A.2 done: Project Profile written from owner's answers; synthetic shop corpus (6 docs + FACTS.md) created; decisions D-016..D-020; L-001 (PDF text-layer artifacts) recorded.
 - 2026-12-09 — Stage 2 kit created (6 skills, 7 slash-commands, settings, templates, eval examples, skeleton folders). Single combined package `persian-dari-rag-kit.zip` replaces the stage-1 zip.
 - 2026-12-09 — Stage 1 planning kit created (plan v1, AGENTS, DECISIONS, WORKFLOW, HUMAN_TASKS, frozen references).
 
 ## Learnings / gotchas (append as discovered)
 
-- (none yet) — longer notes go in `docs/LEARNINGS.md` once it exists.
+- L-001: synthetic PDFs have lam-alef/hamza/digit extraction artifacts — see `docs/LEARNINGS.md`.

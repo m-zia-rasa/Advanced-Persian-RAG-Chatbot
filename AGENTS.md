@@ -42,9 +42,17 @@ Know what you can run yourself and what the owner must run. See `docs/WORKFLOW.m
 
 Code/docs exist · Verify line passes · tests executed · `PROGRESS.md` updated · step report written (template in `docs/WORKFLOW.md` §6) · any new decision logged in `DECISIONS.md` · no secrets/private data committed.
 
-## 6. Branching
+## 6. Delivery model (D-023)
 
-Work on branch `phase-<N>/step-<N.M>-<slug>`; open a PR with the step report; the owner reviews and merges. Never force-push `main`. Small doc-only updates (`PROGRESS.md`) may be committed with the step branch.
+> **Status 2026-12-10:** a test write failed with HTTP 403 ("Resource not accessible by integration") — the GitHub connector currently has **read-only** access. Until the owner grants write permission, the **fallback applies**: work in the sandbox, keep the whole project in one tree, and deliver one ZIP + ready-made commit messages at the end of each phase/important milestone. The direct-commit rules below take effect as soon as a write succeeds.
+
+- **The GitHub repository is the single source of truth.** The agent's sandbox is temporary and may be reset between sessions: commit work before a session ends.
+- Develop in a sandbox clone (`git clone` works; run tests there), then publish with the GitHub tool (`push_files` / `create_or_update_file`). The sandbox cannot `git push` itself (no credentials).
+- **Commit directly to `main`**, one commit per step (or coherent sub-step). Message format: `<type>(<scope>): <what changed> [step N.M]`, body = bullet list of added/changed files + the Verify result. Types: feat, fix, test, docs, chore, refactor, perf, sec.
+- Use a **branch + pull request** only for risky changes (data-altering DB migrations, deletions, large dependency upgrades) or when the owner asks.
+- At each **phase gate**, give the owner a *phase summary*: the list of commits (messages), what was implemented, test evidence, what the owner must verify. Update `PROGRESS.md`.
+- The text API cannot publish **binary files** (DOCX, PDF, images, model files): the owner uploads them, or a committed script regenerates them.
+- Never force-push; never rewrite history. Fallback if direct writing is unavailable: work in the sandbox and deliver one ZIP + commit messages per phase.
 
 ## 7. When to stop and ask
 

@@ -1,0 +1,39 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# node
+node_modules/
+.next/
+.vercel/
+
+# local data (never commit real or customer documents, or model weights)
+knowledge_sources/
+data/
+models/
+*.safetensors
+*.gguf
+*.bin
+*.onnx
+
+# runtime
+*.log
+.DS_Store
+/infra/volumes/

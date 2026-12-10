@@ -1,0 +1,10 @@
+# LEARNINGS.md — verified gotchas (append; each with date and how it was verified)
+
+## L-001 · 2026-12-09 · Persian PDF text layer from common generators is often wrong
+- **Observed:** PDFs generated from DOCX with LibreOffice (font DejaVu Sans) and from HTML with WeasyPrint 70.0 render correctly but their text layer, extracted with `pdftotext` and PyMuPDF 1.2x, has: lam-alef ligature swapped («کالا» -> «کاال», «محصولات» -> «محصوالت»), displaced ezafe hamza («شمارهٔ» -> «شمار ٔه») in LibreOffice output, digits/Latin tokens glued to neighbouring words («از۱»), table cells read in a mixed order.
+- **Verified how:** extraction of `evals/corpus_synthetic/shop/PDF/*.pdf` in the agent sandbox; same lam-alef swap with 4 different installed fonts.
+- **Not yet known:** whether Word-exported PDFs behave the same; whether other parsers (Docling, pdfminer-based) or OCR do better.
+- **Consequence for the plan:** step 3.6 must test several extractors on these fixtures and on real owner PDFs; step 3.9 quality gate needs a Persian-specific garbling check (e.g. lexicon/n-gram check for «اال»-style swaps); OCR fallback (3.7) may be the reliable route for some PDFs. Do not assume "digital PDF = clean text".
+
+## L-002 · 2026-12-09 · Agent sandbox network allow-list
+- Package installs from PyPI/npm work; Hugging Face is not on the allow-list at the time of writing. Model downloads and GPU benchmarks therefore run as `RUN-LOCALLY` (see `docs/WORKFLOW.md` §4). Re-check in step 0A.4.
