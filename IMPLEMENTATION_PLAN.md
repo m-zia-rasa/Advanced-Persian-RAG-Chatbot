@@ -113,7 +113,7 @@ Cross-cutting tracks run through **every** phase (checklist in §6): security, e
 
 | Status | Item |
 |---|---|
-| **LOCKED** (change only via §0.4) | Modular monolith + background worker · Python 3.12+ (pin exact), FastAPI, Pydantic v2, SQLAlchemy 2, Alembic · PostgreSQL as system of record · pgvector as V1 vector index · PostgreSQL full-text over a **custom Persian-normalized token field** + exact-identifier fields as V1 lexical search · S3-compatible object storage (MinIO local) · Redis + Celery (lighter queue allowed if justified) · small custom orchestration · Next.js/React RTL-first frontend · Docker/Compose · hybrid retrieval = dense + lexical + exact with **RRF** as baseline · structure-aware parent-child chunking as baseline [V0 §3.3] [RM §5] |
+| **LOCKED** (change only via §0.4) | Modular monolith + background worker · Python 3.12+ (pin exact), FastAPI, Pydantic v2, SQLAlchemy 2, Alembic · PostgreSQL as system of record · pgvector as V1 vector index · PostgreSQL full-text over a **custom Persian-normalized token field** + exact-identifier fields as V1 lexical search · object storage behind an `ObjectStore` interface (filesystem backend for dev/tests; S3-compatible backend for cloud or own servers — MinIO Community Edition is retired, D-028) · Valkey (Redis protocol, BSD-3) + Celery (lighter queue allowed if justified, D-029) · small custom orchestration · Next.js/React RTL-first frontend · Docker/Compose · hybrid retrieval = dense + lexical + exact with **RRF** as baseline · structure-aware parent-child chunking as baseline [V0 §3.3] [RM §5] |
 | **BENCHMARK-SELECTED** (never hard-code a winner) | Embedding model · reranker · generation LLM · parser/OCR engines · tokenizer/normalizer library (Hazm candidate) · fusion variant · chunk size/overlap/table representation · evidence thresholds · HNSW parameters |
 | **OPTIONAL — only if measurement justifies** | Qdrant · OpenSearch · HyDE · multi-query · contextual compression · contextual chunking · multi-hop · model routing · Kubernetes |
 | **OPEN (decide in Phase 0 via ADR + RESEARCH)** | Dev/pilot hosting profile: Docker Compose on own machine/server vs managed Postgres (e.g. Supabase) + managed object storage; LLM serving profile (hosted API vs self-hosted vLLM/Ollama) given available hardware; auth approach (OIDC/JWT adapter) |
@@ -232,7 +232,7 @@ Do: draw logical + deployment diagrams (Mermaid). Write ADRs: 001 Postgres+pgvec
 Do: create the merged structure (§8, adapted by D-026); pinned Python runtime + lockfile; `ruff`, `mypy`, `pytest`, pre-commit; typed settings (`pydantic-settings`) with validation; `.env.example` (names only). Out: runnable `python scripts/tasks.py check` (`make` is optional; D-026). Verify: CI-equivalent commands pass locally. Refs: [V0 §20–21] [RM §16]
 
 **1.2 Dev stack with Docker Compose** `[C+H]` `RUN-LOCALLY`
-Do: Postgres+pgvector, Redis, MinIO with healthchecks and volumes (adjust per ADR-007). Out: `infra/docker-compose.yml`, `Makefile` targets, `docs/deployment/dev.md`. Verify: `docker compose up` → all services healthy; owner confirms. Refs: [RM §5.1]
+Do: PostgreSQL 18 + pgvector 0.8.7 and Valkey 9.2.2 with pinned images, healthchecks, volumes and localhost-only ports (no object-storage service: D-028; no MinIO). Out: `infra/docker-compose.yml`, task-runner commands (`env-init`, `up`, `stack-check`, `down`, `reset`), `docs/DEVELOPMENT.md`. Verify: `docker compose up` → all services healthy; owner confirms. Refs: [RM §5.1]
 
 **1.3 Database layer and first migrations** `[C]`
 Do: SQLAlchemy 2 + Alembic; tables: tenant, user, membership, document, document_revision, ingestion_job, audit_event (others arrive with their phase). Out: migrations + models. Verify: upgrade/downgrade cycle passes in test DB. Refs: [V0 §5]
@@ -250,7 +250,7 @@ Do: non-superuser, non-owner runtime role; `ENABLE` + `FORCE` RLS; `USING` and `
 Do: tests through API, direct runtime-role DB queries, and worker code path. Out: `tests/security/test_tenant_isolation_*.py` run in CI. Verify: Tenant A can neither read nor mutate Tenant B. Refs: [V0 §4.3, §16.5]
 
 **1.8 Object storage adapter and worker skeleton** `[C]`
-Do: S3/MinIO adapter with tenant-scoped prefixes; Celery app; tenant context propagated into jobs; idempotent job base class. Verify: job without tenant context is rejected; cross-tenant object access denied. Refs: [V0 §9.5] [RM §18.2]
+Do: `ObjectStore` interface with a filesystem backend (default for dev/tests) and an S3-compatible backend (boto-style, tested against a local S3 service such as SeaweedFS only if the pilot needs it, ADR-012) with tenant-scoped prefixes; Celery app on Valkey; tenant context propagated into jobs; idempotent job base class. Verify: job without tenant context is rejected; cross-tenant object access denied. Refs: [V0 §9.5] [RM §18.2]
 
 **1.9 CI, health endpoints, audit events** `[C]`
 Do: CI pipeline (lint, types, unit, integration with service containers); `/health` and `/ready`; audit-event writer. Verify: CI green; audit event recorded for tenant-affecting actions. Refs: [V0 §21]
@@ -616,7 +616,14 @@ Initial values come from the reference documents (dated 2026-12-07). **Updated 2
 | PDF | pdfminer.six / pdfplumber | MIT | VERIFIED licence (**new**) |
 | DOCX/structure | python-docx, Docling | Docling MIT per directory; Persian/RTL tables untested | PARTIAL |
 | OCR | PaddleOCR PP-OCRv5 / PaddleOCR-VL / PP-OCRv6 | Persian support unproven (sources conflict); benchmark on own scans | UNVERIFIED |
-| Vector | pgvector (HNSW/IVFFlat) | V1 baseline; Qdrant only if measured need | UNVERIFIED |
+| Vector | pgvector (HNSW/IVFFlat) | V1 baseline. **Pinned 0.8.7** (Oct 2026): 1.0.0 was released 2026-12-08 with changed defaults (iterative HNSW scans on, new IVFFlat probes) — adopt only after our own test. Qdrant only if measured need | VERIFIED version (2026-12-12) |
+| Database | PostgreSQL 18 (18.7); 19.0 just released | Image `pgvector/pgvector:0.8.7-pg18`; first `docker compose pull` confirms the tag | PARTIAL |
+| Queue/cache | Valkey 9.2.2 (BSD-3-Clause) | Redis ≥ 8 is RSALv2/SSPLv1/AGPLv3; ≤ 7.2 BSD; Valkey is a protocol-compatible fork (D-029). Celery compatibility is proven in step 1.8 | VERIFIED licence |
+| Queue/cache | Redis 8+ | Tri-licensed incl. AGPLv3 → avoid as a default | FLAG |
+| Object storage | MinIO Community Edition | AGPLv3, **maintenance mode, no official images/binaries since Oct 2025, repo archived Apr 2026** → not a base for new systems (D-028) | FLAG |
+| Object storage | SeaweedFS | Apache-2.0, Go, single node possible; S3 parity must be tested | PARTIAL |
+| Object storage | RustFS | Apache-2.0, Rust; still alpha/RC per sources | UNVERIFIED |
+| Object storage | Garage | AGPLv3, built for ≥3 nodes; single node needs a layout step | PARTIAL |
 | Hosting | Supabase Free / Pro | Free: 500 MB, paused after 1 week, no backups; Pro from $25/mo (see research note) | VERIFIED limits |
 | Observability | OpenTelemetry; Phoenix or Langfuse | — | UNVERIFIED |
 | Evaluation | Ragas (diagnostic only) | Human review remains authority | UNVERIFIED |

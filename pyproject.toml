@@ -20,6 +20,8 @@ dev = [
     "ruff==0.17.7",
     "mypy==2.4.1",
     "pre-commit==4.7.0",
+    "pyyaml==6.0.4",
+    "types-pyyaml==6.0.12.20261206",
 ]
 
 [tool.setuptools]
@@ -34,7 +36,7 @@ where = ["packages"]
 [tool.pytest.ini_options]
 minversion = "9.0"
 testpaths = ["tests"]
-pythonpath = ["packages"]
+pythonpath = ["packages", "scripts"]
 addopts = "-ra --strict-markers --strict-config"
 
 [tool.ruff]
@@ -52,7 +54,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "S"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-mypy_path = "packages"
+mypy_path = ["packages", "scripts"]
 plugins = ["pydantic.mypy"]
 files = ["packages", "scripts"]
 explicit_package_bases = true

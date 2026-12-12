@@ -32,3 +32,15 @@ Expected end of output: `OK: check` and `10 passed`.
 - Settings only through `rag.core.config.Settings`; secrets are `SecretStr`; `.env` is local and ignored; `.env.example` lists names only.
 - Pin exact versions (`==`) in `pyproject.toml`; refresh `constraints/lock-py312-linux.txt` when dependencies change; check licences before adding a dependency (N12).
 - Optional: `pre-commit install` runs the hooks in `.pre-commit-config.yaml` before each commit (validated 2026-12-12; hooks: whitespace/EOF/line endings, YAML/JSON, large files, private keys, ruff).
+
+## Local stack (step 1.2) — needs Docker Desktop running
+| Task | What it does |
+|---|---|
+| `env-init` | creates `.env` from `.env.example` with fresh random passwords (refuses to overwrite) |
+| `up` | `docker compose up -d --wait`: PostgreSQL 18 + pgvector 0.8.7 and Valkey 9.2.2, waits until healthy |
+| `stack-check` | verifies Docker, Postgres (version 18, pgvector installed) and Valkey (`PING`) and prints PASS/FAIL per check |
+| `ps`, `logs` | status / last 100 log lines |
+| `down` | stops containers, keeps data |
+| `reset` | deletes the local database/queue volumes after you type `RESET` |
+
+Windows: `.\.venv\Scripts\python.exe scripts\tasks.py <task>`. Ports are published on 127.0.0.1 only. Init SQL (`infra/postgres/init/`) runs only when the database volume is first created. Compose reads secrets from `.env` (git-ignored); the file itself contains none.

@@ -16,3 +16,7 @@
 
 ## L-004 · 2026-12-12 · `make` is not available on the owner's Windows machine
 - Use `python scripts/tasks.py <task>`; the Makefile is only a thin wrapper for Linux/CI.
+
+## L-005 · 2026-12-12 · The reference plan's MinIO and Redis choices are outdated
+- MinIO Community Edition: maintenance mode (Dec 2025), no official images/binaries since Oct 2025, repo archived Apr 2026. Redis ≥ 8 is tri-licensed with AGPLv3; ≤ 7.2 is BSD. Both were "locked" baseline items in the reference documents (dated 2026-12-07), so licence/maintenance status of every infrastructure component must be checked when it is first used (decisions D-028, D-029).
+- pgvector 1.0.0 appeared on 2026-12-08, one day after the reference documents; stay on 0.8.7 until we test the new defaults.

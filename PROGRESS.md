@@ -5,14 +5,14 @@
 ## Current state
 
 - **Current phase:** 1 — Platform foundation, identity and tenancy (Phase 0 / Gate 0 = PASS, 2026-12-12)
-- **Current step:** 1.2 — Dev stack with Docker Compose `[C+H]` `RUN-LOCALLY` (owner: run the step-1.1 check on Windows first — `docs/HUMAN_TASKS.md` §11)
-- **Last completed step:** 1.1 (sandbox-verified; owner's Windows run pending)
+- **Current step:** 1.2 — Dev stack with Docker Compose `[C+H]` `RUN-LOCALLY`: built and tested offline; **waiting for the owner to run it** (`docs/HUMAN_TASKS.md` §12)
+- **Last completed step:** 1.1 (verified on the owner's Windows machine 2026-12-12: 10 tests passed; commit 1000ded)
 - **Last updated:** 2026-12-12
 - **Milestone:** none reached yet (M1 after Phase 6, M2 after Phase 8, M3 after Phase 10)
 
 ## Blockers / waiting on the owner
 
-- Run the step-1.1 check on Windows (`docs/HUMAN_TASKS.md` §11) and report the result.
+- Step 1.2: run the Docker stack on your machine (`docs/HUMAN_TASKS.md` §12) and send the `stack-check` result.
 - Sync the latest kit into the repo using Git (`docs/HUMAN_TASKS.md` §9): adds the audit, project profile, sample corpus incl. the 4 binary documents, eval seed set, and the hidden files `.gitignore`, `.env.example`, `.claude/**` that web upload skipped.
 - Optional: grant the GitHub connector **write** permission so the agent can commit directly (D-023); a test push returned 403 on 2026-12-10.
 - Optional: read `evals/datasets/seed_v0.md` and report wrong lines (step 0.4).
@@ -59,8 +59,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 - [x] 0.8 Phase 0 report + Gate 0 (PASS 2026-12-12, `docs/phase-reports/phase-0.md`)
 
 **Phase 1 — Platform foundation, identity, tenancy**
-- [x] 1.1 Repo scaffold + tooling (sandbox: ruff, mypy strict, 10 pytest tests, pre-commit hooks all pass; Windows run by owner pending — `docs/DEVELOPMENT.md`)
-- [ ] 1.2 Dev stack (Docker Compose)
+- [x] 1.1 Repo scaffold + tooling (sandbox and the owner's Windows 11 / Python 3.12.5: ruff, mypy strict, 10 pytest tests pass; pre-commit hooks validated — `docs/DEVELOPMENT.md`)
+- [~] 1.2 Dev stack (Docker Compose) — built; 30 offline tests pass (env generator, health-check logic, compose file rules); owner's Docker run pending
 - [ ] 1.3 DB layer + first migrations
 - [ ] 1.4 Auth adapter + tenant resolution
 - [ ] 1.5 RBAC + ACL interfaces
@@ -176,6 +176,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 
 ## Session log (newest first; one line each)
 
+- 2026-12-12 — Owner confirmed step 1.1 on Windows (commit 1000ded). Step 1.2 built: compose (PostgreSQL 18 + pgvector 0.8.7, Valkey 9.2.2), env-init/up/stack-check/down/reset tasks, 20 new tests. Research changed three baseline items: MinIO CE retired → ObjectStore interface + filesystem default (D-028, ADR-012); Redis ≥8 AGPL → Valkey (D-029); pgvector 1.0.0 too new → pin 0.8.7 (D-030).
 - 2026-12-12 — Gate 0 PASS (ADR-007 accepted, D-027). Step 1.1 done: pyproject with exact pins, `rag.core.config` (validated settings, secrets masked), 10 unit tests, `scripts/tasks.py` runner (no `make` on Windows), pre-commit config validated, lock file, D-026; ruff formats Markdown by default → excluded (L-003).
 - 2026-12-10 — 0.7 done: ARCHITECTURE.md (logical + deployment diagrams) and ADR-001..008. Proposed hosting (ADR-007): Docker Compose on laptop for dev + one cloud VM with the same images for pilot; Supabase Free only for throwaway demos. Awaiting owner confirmation, then Gate 0 report (0.8).
 - 2026-12-10 — 0.5 research done: PyMuPDF is AGPL (D-024); Gemini free tier uses data for improvement → synthetic only (D-025); Groq free terms better but ~8K tokens/min; Supabase free = 500 MB/pauses after 1 week; new Persian embedding candidates (Hakim, Tooka-SBERT-V2, F2LLM-v2, Octen). Next: 0.7 ADRs.

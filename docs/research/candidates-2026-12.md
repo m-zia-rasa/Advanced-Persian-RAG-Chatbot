@@ -68,7 +68,23 @@ Status values: `VERIFIED <topic>` · `PARTIAL` · `UNVERIFIED <reason → step>`
 - 3.6/3.8: run pypdfium2, pdfminer.six/pdfplumber, Docling and (benchmark-only) PyMuPDF on `evals/corpus_synthetic/shop/PDF/` and on the owner's real PDFs.
 - 0.7: Supabase pgvector support, pooler behaviour with transaction-local tenant settings, free-tier pause/backup limits vs a cloud VM with Docker.
 
-## 5. Sources (URLs as returned by search)
+## 5. Infrastructure images and licences (step 1.2, checked 2026-12-12)
+
+| Item | Finding | Confidence |
+|---|---|---|
+| MinIO Community Edition | Maintenance mode announced 2025-12-03; no official Docker images/binaries since Oct 2025 (source-only, AGPLv3); repository archived 2026-04-25; admin UI/OIDC removed from CE in May 2025 | med-high (several independent write-ups + the repo README) |
+| SeaweedFS | Apache-2.0, Go, one `weed server` process can run all parts; strict S3 parity must be tested | med |
+| RustFS | Apache-2.0, Rust; described as alpha / long release-candidate phase | med |
+| Garage | AGPLv3, v2.3.0 (Apr 2026), designed for 3+ nodes; single node needs `layout assign/apply` | med |
+| Redis | ≤7.2 BSD-3; 7.4–7.8 RSALv2/SSPLv1; ≥8 RSALv2/SSPLv1/AGPLv3 | high (redis.io licence page) |
+| Valkey | BSD-3-Clause fork, Redis-protocol compatible; latest 9.2.2 per git tags | med-high |
+| pgvector | 1.0.0 released 2026-12-08 (iterative HNSW scans on by default, IVFFlat default probes changed, Postgres 13/14 dropped); 0.8.7 on 2026-10-01; official image `pgvector/pgvector` is tagged per Postgres major (e.g. `0.8.x-pg18`) | high (PGXN changelog), image tag for 0.8.7 not individually confirmed |
+| PostgreSQL | 18.7 current in the 18 line; 19.0 tagged | med (git tags) |
+| PG18 Docker layout | data lives under `/var/lib/postgresql/18/docker`; mount the volume at `/var/lib/postgresql` | med (image layer listing) |
+
+Sources: https://dev.to/rosgluk/minio-ce-in-2026-retired-upstream-source-only-and-what-to-use-1k02 · https://itsfoss.com/news/minio-moves-away-from-open-source/ · https://dev.to/productimpossible/self-hosted-s3-after-minio-lightweight-alternatives-for-2026-2jl0 · https://www.ssdnodes.com/learn/self-hosted-minio-alternatives · https://redis.io/community/licenses/ · https://www.ovhcloud.com/en-gb/public-cloud/uc-public-cloud-best-open-source-alternative-to-redis/ · https://pgxn.org/dist/vector/1.0.0/CHANGELOG.html · https://hub.docker.com/hardened-images/catalog/dhi/pgvector/images · `git ls-remote --tags` of valkey-io/valkey, pgvector/pgvector, postgres/postgres.
+
+## 6. Sources (URLs as returned by search)
 
 - Qwen3 Embedding report: https://arxiv.org/abs/2506.05176
 - F2LLM-v2: https://arxiv.org/abs/2603.19223 · Hakim: https://arxiv.org/abs/2505.08435 · FaMTEB: https://arxiv.org/abs/2502.11571 · Tooka-SBERT: https://preview.aclanthology.org/ingest-ijcnlp-aacl/2025.findings-ijcnlp.147.pdf · PTEB leaderboard listing: https://benchmarklist.com/benchmarks/pteb/

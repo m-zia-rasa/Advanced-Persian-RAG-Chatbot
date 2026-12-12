@@ -27,8 +27,8 @@ flowchart TB
   end
   subgraph DATA[Data layer]
     PG[(PostgreSQL: system of record + pgvector + full-text + RLS)]
-    OBJ[(Object storage: originals, page images, tenant prefixes)]
-    Q[(Queue / cache: Redis)]
+    OBJ[(Object store: originals, page images, tenant prefixes - filesystem or S3-compatible)]
+    Q[(Queue / cache: Valkey)]
   end
   subgraph MODELS[Model providers - behind interfaces]
     EMB[Embedding]
@@ -72,10 +72,10 @@ flowchart TB
 ```mermaid
 flowchart LR
   subgraph DEV[Developer machine - Windows 11 laptop]
-    DC[Docker Compose: api, worker, postgres+pgvector, redis, minio]
+    DC[Docker Compose: api, worker, postgres+pgvector, valkey]
   end
   subgraph PILOT[Pilot - option A: one cloud VM, same Compose images]
-    VM[api, worker, postgres+pgvector, redis, object storage]
+    VM[api, worker, postgres+pgvector, valkey, object files on disk]
   end
   subgraph PILOT2[Pilot - option B: managed Postgres + separate compute]
     DB[(Managed Postgres e.g. Supabase Pro)]
