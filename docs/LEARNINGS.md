@@ -8,3 +8,11 @@
 
 ## L-002 · 2026-12-09 · Agent sandbox network allow-list
 - Package installs from PyPI/npm work; Hugging Face is not on the allow-list at the time of writing. Model downloads and GPU benchmarks therefore run as `RUN-LOCALLY` (see `docs/WORKFLOW.md` §4). Re-check in step 0A.4.
+
+## L-003 · 2026-12-12 · Ruff 0.17 formats Markdown by default
+- **Observed:** `ruff format .` (ruff 0.17.7) reported 65 files, including every `README.md`; Markdown would be rewritten by the formatter.
+- **Verified how:** `ruff format --check --verbose .` listed `*.md` files as included.
+- **Consequence:** `pyproject.toml` excludes `*.md` (and `docs/reference`, `evals`) from ruff so documentation is never reformatted by tooling.
+
+## L-004 · 2026-12-12 · `make` is not available on the owner's Windows machine
+- Use `python scripts/tasks.py <task>`; the Makefile is only a thin wrapper for Linux/CI.

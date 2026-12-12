@@ -4,14 +4,15 @@
 
 ## Current state
 
-- **Current phase:** 0 — Audit, discovery and architecture freeze
-- **Current step:** 0.3 — Requirements and assumptions register `[C+H]` (0.2 is optional)
-- **Last completed step:** 0A.4 (0A.1, 0A.2, 0A.4 done; 0A.3 waiting for the owner's Git sync; 0.1 audit written)
-- **Last updated:** 2026-12-10
+- **Current phase:** 1 — Platform foundation, identity and tenancy (Phase 0 / Gate 0 = PASS, 2026-12-12)
+- **Current step:** 1.2 — Dev stack with Docker Compose `[C+H]` `RUN-LOCALLY` (owner: run the step-1.1 check on Windows first — `docs/HUMAN_TASKS.md` §11)
+- **Last completed step:** 1.1 (sandbox-verified; owner's Windows run pending)
+- **Last updated:** 2026-12-12
 - **Milestone:** none reached yet (M1 after Phase 6, M2 after Phase 8, M3 after Phase 10)
 
 ## Blockers / waiting on the owner
 
+- Run the step-1.1 check on Windows (`docs/HUMAN_TASKS.md` §11) and report the result.
 - Sync the latest kit into the repo using Git (`docs/HUMAN_TASKS.md` §9): adds the audit, project profile, sample corpus incl. the 4 binary documents, eval seed set, and the hidden files `.gitignore`, `.env.example`, `.claude/**` that web upload skipped.
 - Optional: grant the GitHub connector **write** permission so the agent can commit directly (D-023); a test push returned 403 on 2026-12-10.
 - Optional: read `evals/datasets/seed_v0.md` and report wrong lines (step 0.4).
@@ -24,7 +25,7 @@
 |---|---|---|---|
 | Q1 | Available hardware for dev and pilot (GPU? RAM? OS?) | 0A.2 | ANSWERED: Windows 11 Dell laptop, i7 8th gen, 16 GB, no GPU; Colab free GPU sometimes |
 | Q2 | LLM approach for dev/pilot: hosted API vs self-hosted; monthly budget | 0A.2 / ADR-008 | PARTIAL: free hosted APIs preferred; budget unknown → research (D-018) |
-| Q3 | Hosting profile for dev/pilot: Docker Compose on own machine/server vs managed Postgres (e.g. Supabase) | ADR-007 | PARTIAL: cloud pilot preferred, laptop feasibility unknown → ADR-007 + step 1.2 (D-020) |
+| Q3 | Hosting profile for dev/pilot: Docker Compose on own machine/server vs managed Postgres (e.g. Supabase) | ADR-007 | ANSWERED 2026-12-12: ADR-007 accepted (D-027); Docker Desktop already installed; laptop feasibility still verified in 1.2 |
 | Q4 | First pilot tenant/domain (shop? telecom? organisation?) and expected users | 0A.2 | ANSWERED: Claude chose online shop (D-017); users unknown → assume demo scale |
 | Q5 | Do real sample documents exist (5–10, anonymised)? Any scanned PDFs? | 0.4 / 3.8 | ANSWERED: Claude prepared 6 synthetic docs (D-019); no scanned samples yet; real docs later |
 | Q6 | Who is the native Dari reviewer for glossary/answers? | 0.4 / 2.6 | ANSWERED: none wanted (D-016); owner reads informally |
@@ -44,21 +45,21 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 **Phase 0A — Bootstrap**
 - [x] 0A.1 Create repo + commit stage-1 files (repo `m-zia-rasa/Advanced-Persian-RAG-Chatbot`, public for now, 2026-12-10)
 - [x] 0A.2 Fill Project Profile (`docs/PROJECT_PROFILE.md`, 2026-12-09)
-- [ ] 0A.3 Install stage-2 agent kit — hidden files (`.gitignore`, `.env.example`, `.claude/**`) are still missing in the repo because web upload skips dotfiles; the agent's push failed (403). Fix: owner syncs with Git (`docs/HUMAN_TASKS.md` §9)
+- [x] 0A.3 (done 2026-12-10, commit bf34335) Install stage-2 agent kit — hidden files (`.gitignore`, `.env.example`, `.claude/**`) are still missing in the repo because web upload skips dotfiles; the agent's push failed (403). Fix: owner syncs with Git (`docs/HUMAN_TASKS.md` §9)
 - [x] 0A.4 Record execution environments (`docs/WORKFLOW.md` §4, verified 2026-12-10)
 
 **Phase 0 — Audit, discovery, architecture freeze**
 - [x] 0.1 Audit Zeb-Hazaragi chatbot (PARTIAL: code read, DB definitions missing — `docs/audit/zeb-hazara-audit.md`; full close after owner supplies DB definitions in 0.2)
 - [ ] 0.2 Capture baseline behaviour (OPTIONAL — D-022; skipping is fine)
-- [ ] 0.3 Requirements & assumptions register
+- [x] 0.3 Requirements & assumptions register (`docs/requirements.md`: 22 FR, 12 NFR, 12 assumptions, 14 risks)
 - [~] 0.4 Seed eval set + synthetic corpus (50 cases drafted in `evals/datasets/seed_v0.jsonl`; waiting for the owner's informal read-through of `seed_v0.md`)
-- [ ] 0.5 Freshness research on candidates
-- [ ] 0.6 Threat model
-- [ ] 0.7 Architecture diagram + ADRs 001–008
-- [ ] 0.8 Phase 0 report + Gate 0
+- [x] 0.5 Freshness research on candidates (PARTIAL by design: licences/terms/limits verified; rest queued per step — `docs/research/candidates-2026-12.md`; flags D-024 PyMuPDF AGPL, D-025 free-tier data terms)
+- [x] 0.6 Threat model (`docs/security/threat-model.md`: 25 threats mapped to steps)
+- [x] 0.7 Architecture diagram + ADRs 001–008 (`docs/ARCHITECTURE.md`, `docs/adr/`; 001/002/003/005 accepted, 004/006/007/008 proposed)
+- [x] 0.8 Phase 0 report + Gate 0 (PASS 2026-12-12, `docs/phase-reports/phase-0.md`)
 
 **Phase 1 — Platform foundation, identity, tenancy**
-- [ ] 1.1 Repo scaffold + tooling
+- [x] 1.1 Repo scaffold + tooling (sandbox: ruff, mypy strict, 10 pytest tests, pre-commit hooks all pass; Windows run by owner pending — `docs/DEVELOPMENT.md`)
 - [ ] 1.2 Dev stack (Docker Compose)
 - [ ] 1.3 DB layer + first migrations
 - [ ] 1.4 Auth adapter + tenant resolution
@@ -175,6 +176,10 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 
 ## Session log (newest first; one line each)
 
+- 2026-12-12 — Gate 0 PASS (ADR-007 accepted, D-027). Step 1.1 done: pyproject with exact pins, `rag.core.config` (validated settings, secrets masked), 10 unit tests, `scripts/tasks.py` runner (no `make` on Windows), pre-commit config validated, lock file, D-026; ruff formats Markdown by default → excluded (L-003).
+- 2026-12-10 — 0.7 done: ARCHITECTURE.md (logical + deployment diagrams) and ADR-001..008. Proposed hosting (ADR-007): Docker Compose on laptop for dev + one cloud VM with the same images for pilot; Supabase Free only for throwaway demos. Awaiting owner confirmation, then Gate 0 report (0.8).
+- 2026-12-10 — 0.5 research done: PyMuPDF is AGPL (D-024); Gemini free tier uses data for improvement → synthetic only (D-025); Groq free terms better but ~8K tokens/min; Supabase free = 500 MB/pauses after 1 week; new Persian embedding candidates (Hakim, Tooka-SBERT-V2, F2LLM-v2, Octen). Next: 0.7 ADRs.
+- 2026-12-10 — Owner pushed commit bf34335 (kit sync); verified on GitHub. Wrote requirements/assumptions/risks (0.3) and the threat model (0.6). Next: 0.5 research (web), then 0.7 ADRs → Gate 0.
 - 2026-12-10 — Delivery model D-023 (direct commits) attempted: test push failed with 403 (read-only connector) → fallback = whole project kept in the sandbox, ZIP + commit messages per phase. Sandbox facts verified (clone/pip OK; no Docker/Postgres; HF and LLM APIs blocked). Repo holds an older kit version and lacks hidden files → one-time Git sync requested (HUMAN_TASKS §9).
 - 2026-12-10 — Delivery model changed to direct commits (D-023). Sandbox facts verified (clone/pip OK; no Docker/Postgres; HF and LLM APIs blocked). Dotfiles pushed to repo by the agent. Repo found to hold an older kit version → owner asked to upload the latest ZIP once.
 - 2026-12-09 — Owner decisions: V1 = Persian/Dari only; the old chatbot is just an example, not the foundation; step 0.2 made optional (D-022). Kit re-delivered as one ZIP.

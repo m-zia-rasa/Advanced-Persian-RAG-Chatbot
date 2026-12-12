@@ -229,7 +229,7 @@ Do: draw logical + deployment diagrams (Mermaid). Write ADRs: 001 Postgres+pgvec
 ### Phase 1 — Platform foundation, identity and tenancy
 
 **1.1 Repository scaffold and tooling** `[C]`
-Do: create the merged structure (§8); pinned Python runtime + lockfile; `ruff`, `mypy`, `pytest`, pre-commit; typed settings (`pydantic-settings`) with validation; `.env.example` (names only). Out: runnable `make test`/`make lint`. Verify: CI-equivalent commands pass locally. Refs: [V0 §20–21] [RM §16]
+Do: create the merged structure (§8, adapted by D-026); pinned Python runtime + lockfile; `ruff`, `mypy`, `pytest`, pre-commit; typed settings (`pydantic-settings`) with validation; `.env.example` (names only). Out: runnable `python scripts/tasks.py check` (`make` is optional; D-026). Verify: CI-equivalent commands pass locally. Refs: [V0 §20–21] [RM §16]
 
 **1.2 Dev stack with Docker Compose** `[C+H]` `RUN-LOCALLY`
 Do: Postgres+pgvector, Redis, MinIO with healthchecks and volumes (adjust per ADR-007). Out: `infra/docker-compose.yml`, `Makefile` targets, `docs/deployment/dev.md`. Verify: `docker compose up` → all services healthy; owner confirms. Refs: [RM §5.1]
@@ -309,7 +309,7 @@ Do: encoding detection, structure heuristics, Persian line-break artifacts. Veri
 Do: headings, paragraphs, lists, tables (merged cells), headers/footers, footnotes via python-docx/Docling adapter. Verify: fixtures with nested headings and complex tables extract with zero dropped elements (counted). Refs: [RM §7.3]
 
 **3.6 Digital PDF parser** `[C]` `RESEARCH`
-Do: PyMuPDF blocks/words with coordinates; reading-order repair; RTL columns and tables; page provenance. **Known problem (L-001):** the synthetic PDFs' text layers contain swapped lam-alef («کاال»), displaced hamza and glued digits — compare several extractors on `evals/corpus_synthetic/shop/PDF/` and design detection/repair or OCR/review routing. Verify: multi-column + RTL table fixtures; page coverage = pages in file; lam-alef/garbling cases detected by the quality gate. Refs: [RM §7.3]
+Do: PyMuPDF blocks/words with coordinates; reading-order repair; RTL columns and tables; page provenance. **Licence flag (D-024):** PyMuPDF is AGPL-3.0 — benchmark it, but also test pypdfium2, pdfminer.six/pdfplumber and Docling and prefer a permissive default. **Known problem (L-001):** the synthetic PDFs' text layers contain swapped lam-alef («کاال»), displaced hamza and glued digits — compare several extractors on `evals/corpus_synthetic/shop/PDF/` and design detection/repair or OCR/review routing. Verify: multi-column + RTL table fixtures; page coverage = pages in file; lam-alef/garbling cases detected by the quality gate. Refs: [RM §7.3]
 
 **3.7 Scan detection, OCR route and page images** `[C]` `RESEARCH`
 Do: per-page text-density detection; OCR adapter (PaddleOCR PP-OCRv5 Arabic/Persian candidate; Docling OCR orchestration option); store page images + confidence. Verify: scanned fixture routed to OCR, digital pages not. Refs: [V0 §7.5] [RM §7.3]
@@ -590,25 +590,34 @@ Adapt to the existing repo conventions after Phase 0; do not force a rewrite. Pa
 
 ## Appendix A — Candidate registry (verification status)
 
-Everything below comes from the reference documents (dated 2026-12-07). **Status `UNVERIFIED` until step 0.5 records a source and date.** Re-verify before use (4.4, 5.9, 6.1, 10.4).
+Initial values come from the reference documents (dated 2026-12-07). **Updated 2026-12-10 by step 0.5** — details, sources and confidence in `docs/research/candidates-2026-12.md`. `PARTIAL` = some facts verified, the rest due at the named step. Re-verify before use (4.4, 5.9, 6.1, 10.4).
 
-| Role | Candidate | Notes from references | Status |
+| Role | Candidate | Notes | Status |
 |---|---|---|---|
-| Embedding | F2LLM-v2-4B | Top PTEB aggregate (77.49); Apache-2.0 card; large; aggregate ≠ retrieval score | UNVERIFIED |
-| Embedding | Qwen3-Embedding-4B (and 0.6B if VRAM-limited) | Strong retrieval/rerank subtasks; Apache-2.0 | UNVERIFIED |
-| Embedding | `intfloat/multilingual-e5-large-instruct` | Needs exact instruction/prefix format | UNVERIFIED |
-| Embedding | `BAAI/bge-m3` | Dense+sparse+multi-vector; MIT listed | UNVERIFIED |
-| Embedding | `google/embeddinggemma-300m` | Gemma terms apply. **Note:** [RM R19] links `h2oai/embeddinggemma-300m`; use the official Google card | UNVERIFIED |
-| Embedding | Jina embeddings v5 text-small | CC-BY-NC-4.0 → **not a commercial default** | UNVERIFIED |
-| Reranker | Qwen3-Reranker-0.6B | 100+ languages, 32K ctx | UNVERIFIED |
-| Reranker | A BGE reranker (≥ 1) | Comparison baseline | UNVERIFIED |
-| LLM | Qwen3 Instruct (8B/14B/32B, per GPU) | Apache-2.0 per repo; benchmark Dari grounded answers | UNVERIFIED |
-| LLM | ≥ 1 licence-permitted alternative | Persian MCQ leaderboards are only a shortlist signal | UNVERIFIED |
-| Persian NLP | Hazm (+ Parsivar/custom comparison) | Wrap behind interface | UNVERIFIED |
-| PDF | PyMuPDF | Reading order needs validation | UNVERIFIED |
-| DOCX/structure | python-docx, Docling | Fixture-test complex tables | UNVERIFIED |
-| OCR | PaddleOCR PP-OCRv5 (Arabic model lists Persian) | Must pass own scan/table benchmark | UNVERIFIED |
+| Embedding | Qwen3-Embedding 0.6B / 4B / 8B | Apache-2.0 confirmed; 0.6B realistic for laptop/Colab | VERIFIED licence |
+| Embedding | F2LLM-v2 (80M–14B) | Paper March 2026; Persian on its chart; per-size licence due at 4.4 | PARTIAL |
+| Embedding | Hakim (Persian) | Persian-specific, FaMTEB/RAG focus; trained on Iranian Persian; licence due at 4.4 | PARTIAL (**new**) |
+| Embedding | Tooka-SBERT-V2 Large/Small (PartAI) | Persian-specific; licence due at 4.4 | PARTIAL (**new**) |
+| Embedding | Octen-Embedding (Qwen3-based fine-tune) | Apache-2.0 per card; Persian unproven | PARTIAL (**new**, optional) |
+| Embedding | `intfloat/multilingual-e5-large-instruct` | Needs exact instruction/prefix format; card due at 4.4 | UNVERIFIED |
+| Embedding | `BAAI/bge-m3` | MIT confirmed; dense+sparse+multi-vector | VERIFIED licence |
+| Embedding | `google/embeddinggemma-300m` | **Gemma Terms of Use** (gated); 2K ctx; no float16. [RM R19] links `h2oai/…` — use the official Google card | VERIFIED terms |
+| Embedding | Jina embeddings v5 text-small | CC-BY-NC-4.0 per references → **not a commercial default** | UNVERIFIED |
+| Embedding | Cloud embedding API (e.g. Gemini) | Free quota: data used for improvement → synthetic data only (D-025) | FLAG |
+| Reranker | Qwen3-Reranker 0.6B / 4B / 8B | Apache-2.0 confirmed | VERIFIED licence |
+| Reranker | bge-reranker-v2-m3 | base/large are MIT; v2-m3 card due at 5.9 | UNVERIFIED |
+| LLM | Qwen3 Instruct family (+ newer generations) | Licence, sizes, Dari quality due at 6.1/6.8 | UNVERIFIED |
+| LLM API | Gemini (free/unpaid) | Content used for improvement + human review; no private data (D-025) | FLAG |
+| LLM API | Groq (free) | No training, ≤30-day logs, ZDR available; tiny token limits (check live page) | VERIFIED terms |
+| LLM API | Hugging Face inference | Not checked | UNVERIFIED |
+| Persian NLP | Hazm (+ Parsivar/custom comparison) | Wrap behind interface; licence/maintenance due at 2.5 | UNVERIFIED |
+| PDF | PyMuPDF | **AGPL-3.0** (commercial licence available) → benchmark only, not a default (D-024) | FLAG |
+| PDF | pypdfium2 | Apache-2.0 / BSD-3 | VERIFIED licence (**new**) |
+| PDF | pdfminer.six / pdfplumber | MIT | VERIFIED licence (**new**) |
+| DOCX/structure | python-docx, Docling | Docling MIT per directory; Persian/RTL tables untested | PARTIAL |
+| OCR | PaddleOCR PP-OCRv5 / PaddleOCR-VL / PP-OCRv6 | Persian support unproven (sources conflict); benchmark on own scans | UNVERIFIED |
 | Vector | pgvector (HNSW/IVFFlat) | V1 baseline; Qdrant only if measured need | UNVERIFIED |
+| Hosting | Supabase Free / Pro | Free: 500 MB, paused after 1 week, no backups; Pro from $25/mo (see research note) | VERIFIED limits |
 | Observability | OpenTelemetry; Phoenix or Langfuse | — | UNVERIFIED |
 | Evaluation | Ragas (diagnostic only) | Human review remains authority | UNVERIFIED |
 | Serving | Ollama/llama.cpp (dev), vLLM/SGLang (GPU) | After LLM benchmark | UNVERIFIED |

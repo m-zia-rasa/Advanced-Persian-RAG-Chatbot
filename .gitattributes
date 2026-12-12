@@ -1,0 +1,6 @@
+# keep line endings stable across Windows/Linux and avoid CRLF noise in diffs
+* text=auto eol=lf
+*.docx binary
+*.pdf binary
+*.png binary
+*.jpg binary
