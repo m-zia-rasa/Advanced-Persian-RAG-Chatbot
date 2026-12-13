@@ -347,4 +347,62 @@ python -m venv .venv
 
 4. کار تمام شد: `down` بزنید (داده‌ها می‌مانند).
 
+**نکته:** اگر `migrate` خطای «password authentication failed» داد، به بخش ۱۴ بروید.
+
 اگر خطا دیدید، کل متن را بفرستید. این آزمایش‌ها در هر اجرا چند دیتابیس موقت می‌سازند و پاک می‌کنند؛ به دیتابیس اصلی `rag` دست نمی‌زنند، به‌جز اینکه دستور `migrate` جدول‌ها را در آن می‌سازد.
+
+## ۱۴. رفع خطای «password authentication failed» (قدم 1.3)
+
+در اجرای شما، کانتینر Docker سالم بود ولی ورود از خود ویندوز به دیتابیس رد شد. مشکل از کد نبود. دو علت ممکن است:
+
+- یک برنامهٔ دیگر روی ویندوز شما (مثلاً یک PostgreSQL نصب‌شده) پورت 5432 را گرفته است و اتصال به آن می‌رسد، نه به Docker.
+- دیتابیس Docker قبلاً با یک رمز دیگر ساخته شده است.
+
+من بررسی‌ها را اصلاح کرده‌ام (حالا ورود از ویندوز هم بررسی می‌شود) و پورت‌های پیش‌فرض را به 55432 و 56379 تغییر داده‌ام تا با برنامه‌های دیگر قاطی نشود. همهٔ دستورها در PowerShell و داخل پوشهٔ پروژه است.
+
+**اول بستهٔ تازه را با روش بخش ۱۰ بگذارید و commit کنید.** بعد:
+
+1. Docker Desktop باز و آماده باشد. سرویس‌ها را بالا بیاورید و علت مشکل را بپرسید:
+
+```
+.\.venv\Scripts\python.exe scripts\tasks.py up
+.\.venv\Scripts\python.exe scripts\tasks.py db-check
+```
+
+خروجی `db-check` را برای من بفرستید؛ علت را به زبان ساده می‌گوید. (این قدم فقط برای دانستن علت است.)
+
+2. حالا دیتابیس آزمایشی را از نو بسازید. **فقط داده‌های آزمایشی پاک می‌شوند؛ هنوز داده‌ای مهم ندارید.**
+
+```
+.\.venv\Scripts\python.exe scripts\tasks.py down
+.\.venv\Scripts\python.exe scripts\tasks.py reset
+```
+
+(در `reset` وقتی پرسید، کلمهٔ `RESET` را بنویسید و Enter بزنید.)
+
+3. فایل `.env` قدیمی را پاک کنید و تازه بسازید (رمزهای تصادفی جدید و پورت‌های جدید):
+
+```
+Remove-Item .env
+.\.venv\Scripts\python.exe scripts\tasks.py env-init
+```
+
+4. دوباره بالا بیاورید و بررسی کنید:
+
+```
+.\.venv\Scripts\python.exe scripts\tasks.py up
+.\.venv\Scripts\python.exe scripts\tasks.py stack-check
+```
+
+حالا باید **شش** خط `[PASS]` ببینید؛ خط تازه‌اش «postgres login from this computer» است.
+
+5. جدول‌ها را بسازید و همهٔ بررسی‌ها را اجرا کنید:
+
+```
+.\.venv\Scripts\python.exe scripts\tasks.py migrate
+.\.venv\Scripts\python.exe scripts\tasks.py check
+```
+
+در انتها باید حدود `85 passed` و بدون `skipped` و `OK: check` ببینید. اگر هنوز خطا دیدید، خروجی `db-check` و خطا را بفرستید.
+
+نکته: فایل `.env` در `.gitignore` است، پس پاک کردن و ساختن دوبارهٔ آن به GitHub ربطی ندارد.

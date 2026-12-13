@@ -97,3 +97,89 @@ def test_stack_check_detects_valkey_wrong_answer() -> None:
     bad = {**HEALTHY, "valkey-cli": (0, "NOAUTH Authentication required.\n")}
     by_name = {r.name: r for r in devstack.stack_check(fake_runner(bad), {})}
     assert not by_name["valkey answers PING"].ok
+
+
+def test_default_host_ports_avoid_the_common_ones() -> None:
+    values = devstack.parse_env(devstack.generate_env(EXAMPLE, token=counter()))
+    assert values["POSTGRES_PORT"] == devstack.DEFAULT_POSTGRES_PORT == "55432"
+    assert values["VALKEY_PORT"] == devstack.DEFAULT_VALKEY_PORT == "56379"
+    assert f":{values['POSTGRES_PORT']}/" in values["DATABASE_URL"]
+    assert f":{values['VALKEY_PORT']}/" in values["REDIS_URL"]
+
+
+def test_stack_check_includes_a_host_login_check_when_given() -> None:
+    results = devstack.stack_check(
+        fake_runner(HEALTHY),
+        {"DATABASE_URL": "postgresql://u:p@localhost:55432/rag"},
+        host_login=lambda url: (True, "login OK"),
+    )
+    by_name = {r.name: r for r in results}
+    assert by_name["postgres login from this computer (port published)"].ok
+    assert len(results) == 6
+
+
+def test_stack_check_reports_a_failing_host_login() -> None:
+    results = devstack.stack_check(
+        fake_runner(HEALTHY),
+        {"DATABASE_URL": "postgresql://u:p@localhost:5432/rag"},
+        host_login=lambda url: (False, "password authentication failed"),
+    )
+    failed = [r for r in results if not r.ok]
+    assert [r.name for r in failed] == ["postgres login from this computer (port published)"]
+
+
+ENV = {"DATABASE_URL": "postgresql://rag_admin:s3cret-_pw@localhost:5432/rag"}
+
+
+def diag(
+    inside: tuple[int, str],
+    host: tuple[bool, str],
+    docker: tuple[int, str] = (0, "29.0.0"),
+    listening: list[str] | None = None,
+) -> devstack.Diagnosis:
+    runner = fake_runner({"docker info": docker, "PGPASSWORD": inside})
+    return devstack.diagnose_database(runner, ENV, lambda url: host, lambda port: listening or [])
+
+
+def test_diagnosis_ok_when_both_logins_work() -> None:
+    assert diag((0, "1\n"), (True, "login OK")).ok
+
+
+def test_diagnosis_blames_another_program_when_only_the_host_login_fails() -> None:
+    result = diag(
+        (0, "1\n"),
+        (False, "password authentication failed"),
+        listening=["TCP 0.0.0.0:5432 0.0.0.0:0 LISTENING 4321"],
+    )
+    text = " ".join(result.findings + result.advice)
+    assert not result.ok
+    assert "another program" in text
+    assert "4321" in text
+    assert "env-init" in text
+
+
+def test_diagnosis_blames_the_old_volume_when_the_container_rejects_the_password() -> None:
+    result = diag((2, "FATAL: password authentication failed"), (False, "rejected"))
+    text = " ".join(result.findings + result.advice)
+    assert not result.ok
+    assert "volume" in text
+    assert "reset" in text
+
+
+def test_diagnosis_asks_to_start_docker_when_it_is_not_running() -> None:
+    result = diag((0, "1"), (False, "x"), docker=(1, "cannot connect to the docker API"))
+    assert not result.ok
+    assert "Docker Desktop" in " ".join(result.advice)
+
+
+def test_diagnosis_asks_for_env_init_when_database_url_is_missing() -> None:
+    runner = fake_runner({})
+    result = devstack.diagnose_database(runner, {}, lambda url: (False, ""), lambda port: [])
+    assert not result.ok
+    assert "env-init" in " ".join(result.advice)
+
+
+def test_password_and_port_are_read_from_the_url() -> None:
+    url = "postgresql://u:p%40ss@localhost:55432/rag"
+    assert devstack.database_password(url) == "p@ss"
+    assert devstack.database_port(url) == 55432

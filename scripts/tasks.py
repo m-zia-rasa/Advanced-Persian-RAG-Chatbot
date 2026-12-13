@@ -3,7 +3,8 @@
 Usage:  python scripts/tasks.py <task>
 Code quality: lint | format | typecheck | test | check | licences
 Database (needs the stack running): migrate
-Local stack (needs Docker Desktop): env-init | up | stack-check | ps | logs | down | reset
+Local stack (needs Docker Desktop):
+  env-init | up | stack-check | db-check | ps | logs | down | reset
 Each task runs tools from the *current* Python environment (``python -m ...``).
 """
 
@@ -25,7 +26,6 @@ QUALITY: dict[str, list[list[str]]] = {
     "test": [[PY, "-m", "pytest"]],
 }
 QUALITY["check"] = QUALITY["lint"] + QUALITY["typecheck"] + QUALITY["test"]
-QUALITY["migrate"] = [[PY, "-m", "alembic", "upgrade", "head"]]
 QUALITY["licences"] = [[PY, "scripts/licences.py", "--check"]]
 
 STACK: dict[str, list[str]] = {
@@ -34,7 +34,7 @@ STACK: dict[str, list[str]] = {
     "logs": ["logs", "--tail", "100"],
     "down": ["down"],
 }
-TASK_NAMES = [*QUALITY, "env-init", *STACK, "stack-check", "reset"]
+TASK_NAMES = [*QUALITY, "env-init", *STACK, "stack-check", "db-check", "migrate", "reset"]
 
 
 def _run(cmd: list[str]) -> int:
@@ -52,6 +52,65 @@ def _capture(cmd: list[str]) -> tuple[int, str]:
     return proc.returncode, (proc.stdout or proc.stderr)
 
 
+def _host_login(url: str) -> tuple[bool, str]:
+    """Try to log in to the database the way the application does (from this computer)."""
+    import psycopg
+
+    try:
+        with psycopg.connect(url, connect_timeout=5) as conn:
+            conn.execute("SELECT 1")
+    except psycopg.Error as exc:
+        lines = str(exc).strip().splitlines()
+        return False, lines[0] if lines else repr(exc)
+    return True, "login OK"
+
+
+def _listeners(port: int) -> list[str]:
+    """Programs listening on a TCP port (Windows only; empty list elsewhere)."""
+    if sys.platform != "win32":
+        return []
+    code, out = _capture(["netstat", "-ano", "-p", "tcp"])
+    if code != 0:
+        return []
+    return [
+        " ".join(line.split())
+        for line in out.splitlines()
+        if f":{port} " in line and "LISTENING" in line
+    ]
+
+
+def _load_env() -> dict[str, str] | None:
+    env_path = ROOT / devstack.ENV_FILE
+    if not env_path.exists():
+        print("No .env found. Run: python scripts/tasks.py env-init")
+        return None
+    return devstack.parse_env(env_path.read_text(encoding="utf-8"))
+
+
+def db_check() -> int:
+    env = _load_env()
+    if env is None:
+        return 1
+    diagnosis = devstack.diagnose_database(_capture, env, _host_login, _listeners)
+    for line in diagnosis.findings + diagnosis.advice:
+        print(line)
+    print("\nOK: db-check" if diagnosis.ok else "\nFAILED: db-check")
+    return 0 if diagnosis.ok else 1
+
+
+def migrate() -> int:
+    env = _load_env()
+    if env is None:
+        return 1
+    ok, message = _host_login(env.get("DATABASE_URL", ""))
+    if not ok:
+        print(f"Cannot log in to the database: {message}\n")
+        return db_check()
+    code = _run([PY, "-m", "alembic", "upgrade", "head"])
+    print(f"\n{'OK' if code == 0 else 'FAILED'}: migrate")
+    return code
+
+
 def env_init() -> int:
     target = ROOT / devstack.ENV_FILE
     if target.exists():
@@ -64,13 +123,11 @@ def env_init() -> int:
 
 
 def stack_check() -> int:
-    env_path = ROOT / devstack.ENV_FILE
-    if not env_path.exists():
-        print("No .env found. Run: python scripts/tasks.py env-init")
+    env = _load_env()
+    if env is None:
         return 1
-    env = devstack.parse_env(env_path.read_text(encoding="utf-8"))
     failed = 0
-    for result in devstack.stack_check(_capture, env):
+    for result in devstack.stack_check(_capture, env, _host_login):
         print(f"[{'PASS' if result.ok else 'FAIL'}] {result.name}: {result.detail}")
         failed += 0 if result.ok else 1
     print("\nOK: stack-check" if failed == 0 else f"\nFAILED: {failed} check(s)")
@@ -101,10 +158,17 @@ def main(argv: list[str]) -> int:
         return env_init()
     if name == "stack-check":
         return stack_check()
+    if name == "db-check":
+        return db_check()
+    if name == "migrate":
+        return migrate()
     if name == "reset":
         return reset()
     code = _run([*devstack.compose_command(), *STACK[name]])
     print(f"\n{'OK' if code == 0 else 'FAILED'}: {name}")
+    if code != 0:
+        print("Hint: if you saw 'failed to connect to the docker API', open Docker Desktop,")
+        print("wait until it is ready, and run the command again.")
     return code
 
 

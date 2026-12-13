@@ -38,7 +38,15 @@ def admin_url() -> str:
         with psycopg.connect(url, connect_timeout=3):
             pass
     except psycopg.OperationalError as exc:
-        pytest.skip(f"PostgreSQL not reachable ({exc}) - run `python scripts/tasks.py up`")
+        message = str(exc)
+        if "authentication failed" in message:
+            # A database answers but rejects the password: a real configuration problem.
+            pytest.fail(
+                "PostgreSQL rejected the password from DATABASE_URL (another program on the "
+                "same port, or an old data volume). Run: python scripts/tasks.py db-check\n"
+                + message.splitlines()[0]
+            )
+        pytest.skip(f"PostgreSQL not reachable ({message}) - run `python scripts/tasks.py up`")
     return url
 
 

@@ -38,7 +38,8 @@ Expected end of output: `OK: check` and `10 passed`.
 |---|---|
 | `env-init` | creates `.env` from `.env.example` with fresh random passwords (refuses to overwrite) |
 | `up` | `docker compose up -d --wait`: PostgreSQL 18 + pgvector 0.8.7 and Valkey 9.2.2, waits until healthy |
-| `stack-check` | verifies Docker, Postgres (version 18, pgvector installed) and Valkey (`PING`) and prints PASS/FAIL per check |
+| `stack-check` | verifies Docker, Postgres (version 18, pgvector installed, **login from this computer through the published port**) and Valkey (`PING`) and prints PASS/FAIL per check |
+| `db-check` | explains in plain words why the application cannot log in to the dev database (other program on the port? old volume password? Docker not running?) |
 | `ps`, `logs` | status / last 100 log lines |
 | `down` | stops containers, keeps data |
 | `reset` | deletes the local database/queue volumes after you type `RESET` |
@@ -47,6 +48,6 @@ Windows: `.\.venv\Scripts\python.exe scripts\tasks.py <task>`. Ports are publish
 
 ## Database (step 1.3)
 - Models live in `packages/rag/db/models/`; shared vocabularies in `packages/rag/core/enums.py` (CHECK constraints are generated from them).
-- Migrations: `alembic.ini` + `migrations/`. Apply with `python scripts/tasks.py migrate` (needs the stack from `up`). New migration: `python -m alembic revision --autogenerate -m "message"`, then **review it by hand** (the first one needed a manual FK ordering fix and triggers).
+- Migrations: `alembic.ini` + `migrations/`. Apply with `python scripts/tasks.py migrate` (needs the stack from `up`; it first tests the login and runs `db-check` instead of printing a long traceback). New migration: `python -m alembic revision --autogenerate -m "message"`, then **review it by hand** (the first one needed a manual FK ordering fix and triggers).
 - `python scripts/tasks.py check` also runs the integration tests when `DATABASE_URL` in `.env` points to a running PostgreSQL (each test run creates and drops its own temporary databases); without a database they are skipped.
 - `python scripts/tasks.py licences` lists dependency licences and fails on unreviewed copyleft (report: `docs/research/dependency-licences.md`).

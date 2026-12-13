@@ -24,3 +24,8 @@
 ## L-006 · 2026-12-12 · The sandbox can run PostgreSQL after all
 - `apt-get install postgresql postgresql-16-pgvector` works as root (Ubuntu mirror is on the allow-list), so integration tests, migrations and (later) RLS tests run for real in the agent's sandbox on **PostgreSQL 16** (production images use 18). Processes do not survive between tool calls: start the cluster in the same command (`pg_ctlcluster 16 main start`). Docker is still unavailable there. Differences 16 vs 18 are re-checked by the owner's run on the Docker stack.
 - Savepoint ordering in tests: use `with pytest.raises(X), session.begin_nested():` (nested savepoint inside `raises`), otherwise the savepoint release fails on an aborted transaction.
+
+## L-007 · 2026-12-12 · "Healthy container" does not prove the app can log in
+- Owner's run of step 1.3: containers healthy, `stack-check` (step 1.2) had passed, but `migrate` failed with *password authentication failed* from Windows, and 27 integration tests were silently skipped. The 1.2 checks only ran commands **inside** the container (local trust authentication), so they could not catch a host-side problem: another program listening on port 5432, or a data volume created with another password.
+- Fixes: `stack-check` now also logs in from the host through the published port; new `db-check` diagnoses the cause; `migrate` shows a short explanation instead of a traceback; integration tests now **fail** (not skip) when the server rejects the password; default host ports moved to 55432/56379 (D-032).
+- General rule: a check must exercise the same path the application uses.

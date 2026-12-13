@@ -2,7 +2,8 @@
 #   python scripts/tasks.py env-init   (once: creates .env with random passwords)
 #   python scripts/tasks.py up         (start and wait until healthy)
 #   python scripts/tasks.py stack-check
-# Images are pinned (never :latest). Ports are bound to 127.0.0.1 only.
+# Images are pinned (never :latest). Ports are bound to 127.0.0.1 only, on uncommon host ports
+# (55432/56379) so they do not clash with a PostgreSQL/Valkey installed on the computer.
 # Object storage is NOT part of this stack: V1 uses a filesystem backend behind an
 # ObjectStore interface; an S3 service is added only if needed (ADR-012, D-028).
 name: rag-dev
@@ -16,7 +17,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing - run python scripts/tasks.py env-init}
       POSTGRES_DB: ${POSTGRES_DB:-rag}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
     volumes:
       # PostgreSQL 18 images keep PGDATA in a versioned sub-folder of /var/lib/postgresql.
       - pgdata:/var/lib/postgresql
@@ -36,7 +37,7 @@ services:
       VALKEY_PASSWORD: ${VALKEY_PASSWORD:?missing - run python scripts/tasks.py env-init}
     command: ["valkey-server", "--appendonly", "yes", "--requirepass", "${VALKEY_PASSWORD}"]
     ports:
-      - "127.0.0.1:${VALKEY_PORT:-6379}:6379"
+      - "127.0.0.1:${VALKEY_PORT:-56379}:6379"
     volumes:
       - valkeydata:/data
     healthcheck:

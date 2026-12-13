@@ -5,12 +5,19 @@ from __future__ import annotations
 import re
 import secrets
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from urllib.parse import unquote, urlsplit
 
 COMPOSE_FILE = "infra/docker-compose.yml"
 ENV_FILE = ".env"
 
 Runner = Callable[[list[str]], tuple[int, str]]
+HostLogin = Callable[[str], tuple[bool, str]]  # URL -> (login worked, message)
+Listeners = Callable[[int], list[str]]  # port -> lines describing programs listening on it
+
+# Uncommon host ports: avoid clashes with a PostgreSQL/Valkey already installed on the computer.
+DEFAULT_POSTGRES_PORT = "55432"
+DEFAULT_VALKEY_PORT = "56379"
 
 _ASSIGNMENT = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
 
@@ -32,7 +39,7 @@ def generate_env(
     example_text: str, token: Callable[[], str] = lambda: secrets.token_urlsafe(24)
 ) -> str:
     """Turn ``.env.example`` into a local ``.env`` with fresh random passwords."""
-    user, db, pg_port, vk_port = "rag_admin", "rag", "5432", "6379"
+    user, db, pg_port, vk_port = "rag_admin", "rag", DEFAULT_POSTGRES_PORT, DEFAULT_VALKEY_PORT
     pg_password, vk_password = token(), token()
     overrides = {
         "POSTGRES_USER": user,
@@ -65,7 +72,9 @@ class CheckResult:
     detail: str
 
 
-def stack_check(run: Runner, env: Mapping[str, str]) -> list[CheckResult]:
+def stack_check(
+    run: Runner, env: Mapping[str, str], host_login: HostLogin | None = None
+) -> list[CheckResult]:
     """Check Docker, PostgreSQL (+ pgvector) and Valkey. ``run`` returns (exit code, output)."""
     user = env.get("POSTGRES_USER", "rag_admin")
     db = env.get("POSTGRES_DB", "rag")
@@ -95,6 +104,13 @@ def stack_check(run: Runner, env: Mapping[str, str]) -> list[CheckResult]:
         CheckResult("pgvector extension installed", code == 0 and bool(ext), ext or "missing")
     )
 
+    if host_login is not None:
+        url = env.get("DATABASE_URL", "")
+        ok, message = host_login(url) if url else (False, "DATABASE_URL missing in .env")
+        results.append(
+            CheckResult("postgres login from this computer (port published)", ok, message)
+        )
+
     cmd = [
         *compose,
         "exec",
@@ -111,3 +127,79 @@ def stack_check(run: Runner, env: Mapping[str, str]) -> list[CheckResult]:
         CheckResult("valkey answers PING", code == 0 and out.strip() == "PONG", out.strip())
     )
     return results
+
+
+@dataclass(frozen=True)
+class Diagnosis:
+    ok: bool
+    findings: list[str] = field(default_factory=list)
+    advice: list[str] = field(default_factory=list)
+
+
+def database_password(url: str) -> str:
+    """Password part of a database URL (empty if none)."""
+    return unquote(urlsplit(url).password or "")
+
+
+def database_port(url: str) -> int:
+    return urlsplit(url).port or 5432
+
+
+def diagnose_database(
+    run: Runner, env: Mapping[str, str], host_login: HostLogin, listeners: Listeners
+) -> Diagnosis:
+    """Explain why the application cannot log in to the dev database (plain-language findings)."""
+    url = env.get("DATABASE_URL", "")
+    if not url:
+        return Diagnosis(False, ["DATABASE_URL is missing in .env"], ["Run: tasks.py env-init"])
+    user = urlsplit(url).username or env.get("POSTGRES_USER", "rag_admin")
+    db = (urlsplit(url).path or "/rag").lstrip("/")
+    port = database_port(url)
+
+    code, out = run(["docker", "info", "--format", "{{.ServerVersion}}"])
+    if code != 0:
+        return Diagnosis(
+            False,
+            ["Docker is not reachable: " + out.strip()[:200]],
+            ["Open Docker Desktop, wait until it is ready, then run: tasks.py up"],
+        )
+
+    pw = database_password(url)
+    inside_cmd = [*compose_command(), "exec", "-T", "-e", f"PGPASSWORD={pw}", "postgres"]
+    inside_cmd += ["psql", "-h", "127.0.0.1", "-U", user, "-d", db, "-tAc", "SELECT 1"]
+    code, out = run(inside_cmd)
+    inside_ok = code == 0 and out.strip() == "1"
+    host_ok, host_message = host_login(url)
+
+    if inside_ok and host_ok:
+        return Diagnosis(True, ["Password works inside the container and from this computer."])
+    if inside_ok and not host_ok:
+        found = listeners(port)
+        findings = [
+            "The password in .env is correct (it works inside the Docker container).",
+            f"But logging in from this computer to port {port} fails: {host_message}",
+        ]
+        if found:
+            findings.append(f"Programs listening on port {port}:")
+            findings += ["  " + line for line in found]
+        return Diagnosis(
+            False,
+            findings,
+            [
+                f"Most likely another program on this computer answers on port {port}.",
+                "Fix: stop that program, or use other ports: run tasks.py down, tasks.py reset,",
+                "delete .env, run tasks.py env-init (new .env uses ports "
+                f"{DEFAULT_POSTGRES_PORT}/{DEFAULT_VALKEY_PORT}), then tasks.py up.",
+            ],
+        )
+    return Diagnosis(
+        False,
+        [
+            "The password in .env is rejected by the database inside the Docker container.",
+            "The saved database volume was probably created with a different password.",
+        ],
+        [
+            "Fix (deletes development data only): tasks.py down, tasks.py reset,",
+            "delete .env, tasks.py env-init, tasks.py up.",
+        ],
+    )

@@ -12,7 +12,7 @@
 
 ## Blockers / waiting on the owner
 
-- Step 1.3: run `up`, `migrate` and `check` on your machine (`docs/HUMAN_TASKS.md` §13) and send the result (the integration tests run on PostgreSQL 18 there).
+- Step 1.3: apply the new package, follow `docs/HUMAN_TASKS.md` §14 (db-check, then reset + env-init + up + migrate + check) and send the output.
 - Sync the latest kit into the repo using Git (`docs/HUMAN_TASKS.md` §9): adds the audit, project profile, sample corpus incl. the 4 binary documents, eval seed set, and the hidden files `.gitignore`, `.env.example`, `.claude/**` that web upload skipped.
 - Optional: grant the GitHub connector **write** permission so the agent can commit directly (D-023); a test push returned 403 on 2026-12-10.
 - Optional: read `evals/datasets/seed_v0.md` and report wrong lines (step 0.4).
@@ -62,7 +62,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 **Phase 1 — Platform foundation, identity, tenancy**
 - [x] 1.1 Repo scaffold + tooling (sandbox and the owner's Windows 11 / Python 3.12.5: ruff, mypy strict, 10 pytest tests pass; pre-commit hooks validated — `docs/DEVELOPMENT.md`)
 - [x] 1.2 Dev stack (Docker Compose) — verified on the owner's machine (PostgreSQL 18.7, pgvector 0.8.7, Valkey 9.2.2, 5/5 PASS)
-- [~] 1.3 DB layer + first migrations — models, migration 0001 (7 tables, composite tenant FKs, immutability and append-only triggers), 76 tests green on PostgreSQL 16 in the sandbox; owner's run on PostgreSQL 18 pending
+- [~] 1.3 DB layer + first migrations — models, migration 0001, 85 tests green on PostgreSQL 16 in the sandbox. Owner's first run (commit ae5837d): code fine (49 unit tests pass) but `migrate` failed with password authentication from Windows → tooling fix (D-032, L-007); owner must re-run with the new package (`docs/HUMAN_TASKS.md` §14)
 - [ ] 1.4 Auth adapter + tenant resolution
 - [ ] 1.5 RBAC + ACL interfaces
 - [ ] 1.6 Row-Level Security
@@ -177,6 +177,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 
 ## Session log (newest first; one line each)
 
+- 2026-12-12 — Owner's step-1.3 run (commit ae5837d): migrate failed with `password authentication failed for user rag_admin` from Windows; 27 DB tests skipped. Root cause unconfirmed (other program on port 5432 or old volume password). Added db-check, host-login check in stack-check, friendly migrate, fail-not-skip for auth errors, new default ports 55432/56379 (D-032, L-007); 9 new tests (85 total, green in sandbox).
 - 2026-12-12 — Owner verified step 1.2 (all checks PASS, commit c617f34). Step 1.3 built: SQLAlchemy 2.1 models, Alembic 0001 with composite tenant FKs, CHECKs from shared enums, immutability/append-only triggers; installed PostgreSQL 16 + pgvector in the sandbox, so DB tests now run for real here (76 passed); mutation check proves the trigger tests bite; licence inventory script (psycopg LGPL reviewed).
 - 2026-12-12 — Owner confirmed step 1.1 on Windows (commit 1000ded). Step 1.2 built: compose (PostgreSQL 18 + pgvector 0.8.7, Valkey 9.2.2), env-init/up/stack-check/down/reset tasks, 20 new tests. Research changed three baseline items: MinIO CE retired → ObjectStore interface + filesystem default (D-028, ADR-012); Redis ≥8 AGPL → Valkey (D-029); pgvector 1.0.0 too new → pin 0.8.7 (D-030).
 - 2026-12-12 — Gate 0 PASS (ADR-007 accepted, D-027). Step 1.1 done: pyproject with exact pins, `rag.core.config` (validated settings, secrets masked), 10 unit tests, `scripts/tasks.py` runner (no `make` on Windows), pre-commit config validated, lock file, D-026; ruff formats Markdown by default → excluded (L-003).
