@@ -44,3 +44,9 @@ Expected end of output: `OK: check` and `10 passed`.
 | `reset` | deletes the local database/queue volumes after you type `RESET` |
 
 Windows: `.\.venv\Scripts\python.exe scripts\tasks.py <task>`. Ports are published on 127.0.0.1 only. Init SQL (`infra/postgres/init/`) runs only when the database volume is first created. Compose reads secrets from `.env` (git-ignored); the file itself contains none.
+
+## Database (step 1.3)
+- Models live in `packages/rag/db/models/`; shared vocabularies in `packages/rag/core/enums.py` (CHECK constraints are generated from them).
+- Migrations: `alembic.ini` + `migrations/`. Apply with `python scripts/tasks.py migrate` (needs the stack from `up`). New migration: `python -m alembic revision --autogenerate -m "message"`, then **review it by hand** (the first one needed a manual FK ordering fix and triggers).
+- `python scripts/tasks.py check` also runs the integration tests when `DATABASE_URL` in `.env` points to a running PostgreSQL (each test run creates and drops its own temporary databases); without a database they are skipped.
+- `python scripts/tasks.py licences` lists dependency licences and fails on unreviewed copyleft (report: `docs/research/dependency-licences.md`).

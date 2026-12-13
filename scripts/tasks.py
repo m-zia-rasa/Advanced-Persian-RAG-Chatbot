@@ -1,7 +1,8 @@
 """Cross-platform task runner (works on Windows, Linux, macOS; no `make` needed).
 
 Usage:  python scripts/tasks.py <task>
-Code quality: lint | format | typecheck | test | check
+Code quality: lint | format | typecheck | test | check | licences
+Database (needs the stack running): migrate
 Local stack (needs Docker Desktop): env-init | up | stack-check | ps | logs | down | reset
 Each task runs tools from the *current* Python environment (``python -m ...``).
 """
@@ -24,6 +25,8 @@ QUALITY: dict[str, list[list[str]]] = {
     "test": [[PY, "-m", "pytest"]],
 }
 QUALITY["check"] = QUALITY["lint"] + QUALITY["typecheck"] + QUALITY["test"]
+QUALITY["migrate"] = [[PY, "-m", "alembic", "upgrade", "head"]]
+QUALITY["licences"] = [[PY, "scripts/licences.py", "--check"]]
 
 STACK: dict[str, list[str]] = {
     "up": ["up", "-d", "--wait"],

@@ -20,3 +20,7 @@
 ## L-005 · 2026-12-12 · The reference plan's MinIO and Redis choices are outdated
 - MinIO Community Edition: maintenance mode (Dec 2025), no official images/binaries since Oct 2025, repo archived Apr 2026. Redis ≥ 8 is tri-licensed with AGPLv3; ≤ 7.2 is BSD. Both were "locked" baseline items in the reference documents (dated 2026-12-07), so licence/maintenance status of every infrastructure component must be checked when it is first used (decisions D-028, D-029).
 - pgvector 1.0.0 appeared on 2026-12-08, one day after the reference documents; stay on 0.8.7 until we test the new defaults.
+
+## L-006 · 2026-12-12 · The sandbox can run PostgreSQL after all
+- `apt-get install postgresql postgresql-16-pgvector` works as root (Ubuntu mirror is on the allow-list), so integration tests, migrations and (later) RLS tests run for real in the agent's sandbox on **PostgreSQL 16** (production images use 18). Processes do not survive between tool calls: start the cluster in the same command (`pg_ctlcluster 16 main start`). Docker is still unavailable there. Differences 16 vs 18 are re-checked by the owner's run on the Docker stack.
+- Savepoint ordering in tests: use `with pytest.raises(X), session.begin_nested():` (nested savepoint inside `raises`), otherwise the savepoint release fails on an aborted transaction.

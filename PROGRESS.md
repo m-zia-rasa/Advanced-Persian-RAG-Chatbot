@@ -5,14 +5,14 @@
 ## Current state
 
 - **Current phase:** 1 — Platform foundation, identity and tenancy (Phase 0 / Gate 0 = PASS, 2026-12-12)
-- **Current step:** 1.2 — Dev stack with Docker Compose `[C+H]` `RUN-LOCALLY`: built and tested offline; **waiting for the owner to run it** (`docs/HUMAN_TASKS.md` §12)
-- **Last completed step:** 1.1 (verified on the owner's Windows machine 2026-12-12: 10 tests passed; commit 1000ded)
+- **Current step:** 1.3 — DB layer and first migrations: built and tested (76 tests on PostgreSQL 16 in the sandbox); **waiting for the owner to run it on the Docker stack (PostgreSQL 18)** (`docs/HUMAN_TASKS.md` §13); next: 1.4
+- **Last completed step:** 1.2 (verified on the owner's machine 2026-12-12: images pulled, 5/5 stack checks PASS; commit c617f34)
 - **Last updated:** 2026-12-12
 - **Milestone:** none reached yet (M1 after Phase 6, M2 after Phase 8, M3 after Phase 10)
 
 ## Blockers / waiting on the owner
 
-- Step 1.2: run the Docker stack on your machine (`docs/HUMAN_TASKS.md` §12) and send the `stack-check` result.
+- Step 1.3: run `up`, `migrate` and `check` on your machine (`docs/HUMAN_TASKS.md` §13) and send the result (the integration tests run on PostgreSQL 18 there).
 - Sync the latest kit into the repo using Git (`docs/HUMAN_TASKS.md` §9): adds the audit, project profile, sample corpus incl. the 4 binary documents, eval seed set, and the hidden files `.gitignore`, `.env.example`, `.claude/**` that web upload skipped.
 - Optional: grant the GitHub connector **write** permission so the agent can commit directly (D-023); a test push returned 403 on 2026-12-10.
 - Optional: read `evals/datasets/seed_v0.md` and report wrong lines (step 0.4).
@@ -29,6 +29,7 @@
 | Q4 | First pilot tenant/domain (shop? telecom? organisation?) and expected users | 0A.2 | ANSWERED: Claude chose online shop (D-017); users unknown → assume demo scale |
 | Q5 | Do real sample documents exist (5–10, anonymised)? Any scanned PDFs? | 0.4 / 3.8 | ANSWERED: Claude prepared 6 synthetic docs (D-019); no scanned samples yet; real docs later |
 | Q6 | Who is the native Dari reviewer for glossary/answers? | 0.4 / 2.6 | ANSWERED: none wanted (D-016); owner reads informally |
+| Q9 | Licence of the platform repository itself (proprietary / open source)? The public repo currently has no LICENSE file (= all rights reserved by default) | before making the repo a showcase or accepting contributions | — |
 | Q8 | Do Pashto and English remain in scope? | 2.6 / 6.4 | ANSWERED 2026-12-09: Persian/Dari only for V1; other languages added later by the owner (design stays language-configurable) |
 | Q7 | Default answer language/profile (Dari `fa-AF` vs Iranian `fa-IR`) | 2.6 | ANSWERED: accept both; answer Dari preferably, Persian acceptable |
 
@@ -60,8 +61,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 
 **Phase 1 — Platform foundation, identity, tenancy**
 - [x] 1.1 Repo scaffold + tooling (sandbox and the owner's Windows 11 / Python 3.12.5: ruff, mypy strict, 10 pytest tests pass; pre-commit hooks validated — `docs/DEVELOPMENT.md`)
-- [~] 1.2 Dev stack (Docker Compose) — built; 30 offline tests pass (env generator, health-check logic, compose file rules); owner's Docker run pending
-- [ ] 1.3 DB layer + first migrations
+- [x] 1.2 Dev stack (Docker Compose) — verified on the owner's machine (PostgreSQL 18.7, pgvector 0.8.7, Valkey 9.2.2, 5/5 PASS)
+- [~] 1.3 DB layer + first migrations — models, migration 0001 (7 tables, composite tenant FKs, immutability and append-only triggers), 76 tests green on PostgreSQL 16 in the sandbox; owner's run on PostgreSQL 18 pending
 - [ ] 1.4 Auth adapter + tenant resolution
 - [ ] 1.5 RBAC + ACL interfaces
 - [ ] 1.6 Row-Level Security
@@ -176,6 +177,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 
 ## Session log (newest first; one line each)
 
+- 2026-12-12 — Owner verified step 1.2 (all checks PASS, commit c617f34). Step 1.3 built: SQLAlchemy 2.1 models, Alembic 0001 with composite tenant FKs, CHECKs from shared enums, immutability/append-only triggers; installed PostgreSQL 16 + pgvector in the sandbox, so DB tests now run for real here (76 passed); mutation check proves the trigger tests bite; licence inventory script (psycopg LGPL reviewed).
 - 2026-12-12 — Owner confirmed step 1.1 on Windows (commit 1000ded). Step 1.2 built: compose (PostgreSQL 18 + pgvector 0.8.7, Valkey 9.2.2), env-init/up/stack-check/down/reset tasks, 20 new tests. Research changed three baseline items: MinIO CE retired → ObjectStore interface + filesystem default (D-028, ADR-012); Redis ≥8 AGPL → Valkey (D-029); pgvector 1.0.0 too new → pin 0.8.7 (D-030).
 - 2026-12-12 — Gate 0 PASS (ADR-007 accepted, D-027). Step 1.1 done: pyproject with exact pins, `rag.core.config` (validated settings, secrets masked), 10 unit tests, `scripts/tasks.py` runner (no `make` on Windows), pre-commit config validated, lock file, D-026; ruff formats Markdown by default → excluded (L-003).
 - 2026-12-10 — 0.7 done: ARCHITECTURE.md (logical + deployment diagrams) and ADR-001..008. Proposed hosting (ADR-007): Docker Compose on laptop for dev + one cloud VM with the same images for pilot; Supabase Free only for throwaway demos. Awaiting owner confirmation, then Gate 0 report (0.8).
