@@ -27,6 +27,9 @@ def test_all_expected_tables_are_registered() -> None:
         "document_revision",
         "ingestion_job",
         "audit_event",
+        "user_group",
+        "user_group_member",
+        "document_acl",
     }
 
 
@@ -116,3 +119,15 @@ def test_make_engine_without_configuration_fails_clearly(monkeypatch: pytest.Mon
     with pytest.raises(RuntimeError, match="DATABASE_URL"):
         make_engine()
     get_settings.cache_clear()
+
+
+def test_engine_uses_a_short_connect_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, object] = {}
+
+    def fake_create_engine(url: str, **kwargs: object) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr("rag.db.session.create_engine", fake_create_engine)
+    make_engine("postgresql://u:p@127.0.0.1:55432/rag")
+    assert captured["connect_args"] == {"connect_timeout": 10}

@@ -68,6 +68,8 @@ Severity: C critical · H high · M medium · L low. "Test" points to a plan ste
 | T-23 | Availability | Large upload/ingestion burst starves chat | M | Separate API/worker, bounded queues, quotas, fair scheduling | 1.8, 9.5 |
 | T-24 | Backup | Backups contain tenant data without isolation; restore untested | M | Encrypted backups, restore drill, tenant-aware restore | 9.6 |
 | T-25 | Glossary | Tenant glossary/alias poisoning changes retrieval for others | L | Glossary is tenant-scoped data, versioned, changes audited | 2.6 |
+| T-26 | DB | **Session escape:** a bug or injection runs `RESET ROLE` / `SET ROLE` inside a tenant transaction and leaves the RLS-confined role | C | The app logs in with a restricted NOINHERIT role that is a member only of `rag_app`/`rag_auth` (`rag.db.provision`); staging/prod require `RUNTIME_DATABASE_URL` different from the owner URL; tests prove `RESET ROLE` leaves no privileges and powerful roles cannot be assumed | 1.6, 1.7 |
+| T-27 | API | Token attacks: `alg: none`, HS256 signed with the public key, wrong issuer/audience, missing `exp`/`sub` | H | Explicit algorithm allow-lists, required claims, key lookup by `kid`, JWKS fetched with a short timeout and fail-closed behaviour | 1.4 |
 
 ## 5. Out of scope / residual risks
 

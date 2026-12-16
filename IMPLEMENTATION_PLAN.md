@@ -247,7 +247,7 @@ Do: roles `platform_admin`, `tenant_owner`, `tenant_admin`, `knowledge_editor`, 
 Do: non-superuser, non-owner runtime role; `ENABLE` + `FORCE` RLS; `USING` and `WITH CHECK`; tenant context via transaction-local setting; privileges for `TRUNCATE`/`BYPASSRLS` restricted. Verify: SELECT/INSERT/UPDATE/DELETE cross-tenant attempts fail; pooled connections never leak tenant context. Refs: [V0 §4.3]
 
 **1.7 Tenant-isolation test suite** `[C]`
-Do: tests through API, direct runtime-role DB queries, and worker code path. Out: `tests/security/test_tenant_isolation_*.py` run in CI. Verify: Tenant A can neither read nor mutate Tenant B. Refs: [V0 §4.3, §16.5]
+Do: tests through API, direct runtime-role DB queries, and worker code path (the worker-path test is added in step 1.8 together with the worker skeleton). Out: `tests/security/test_tenant_isolation_*.py` run in CI. Verify: Tenant A can neither read nor mutate Tenant B. Refs: [V0 §4.3, §16.5]
 
 **1.8 Object storage adapter and worker skeleton** `[C]`
 Do: `ObjectStore` interface with a filesystem backend (default for dev/tests) and an S3-compatible backend (boto-style, tested against a local S3 service such as SeaweedFS only if the pilot needs it, ADR-012) with tenant-scoped prefixes; Celery app on Valkey; tenant context propagated into jobs; idempotent job base class. Verify: job without tenant context is rejected; cross-tenant object access denied. Refs: [V0 §9.5] [RM §18.2]
@@ -618,6 +618,9 @@ Initial values come from the reference documents (dated 2026-12-07). **Updated 2
 | OCR | PaddleOCR PP-OCRv5 / PaddleOCR-VL / PP-OCRv6 | Persian support unproven (sources conflict); benchmark on own scans | UNVERIFIED |
 | Vector | pgvector (HNSW/IVFFlat) | V1 baseline. **Pinned 0.8.7** (Oct 2026): 1.0.0 was released 2026-12-08 with changed defaults (iterative HNSW scans on, new IVFFlat probes) — adopt only after our own test. Qdrant only if measured need | VERIFIED version (2026-12-12) |
 | Database | PostgreSQL 18 (18.7); 19.0 just released | Image `pgvector/pgvector:0.8.7-pg18`; first `docker compose pull` confirms the tag | PARTIAL |
+| Auth | PyJWT 2.15.1 (MIT) · cryptography 51.0.1 (Apache-2.0 OR BSD-3) | JWT verification; licences read from package metadata 2026-12-14 | VERIFIED licence |
+| API | FastAPI 0.168.0 (MIT) · Starlette 1.10.0 (BSD-3) | Verified by the tests of steps 1.4-1.7 | VERIFIED licence |
+| HTTP | httpx2 2.18.1 (BSD-3, fork of httpx 0.28.1 by Pydantic) | Required by Starlette ≥ 1.0 TestClient; replaces httpx (D-036) | VERIFIED licence |
 | Queue/cache | Valkey 9.2.2 (BSD-3-Clause) | Redis ≥ 8 is RSALv2/SSPLv1/AGPLv3; ≤ 7.2 BSD; Valkey is a protocol-compatible fork (D-029). Celery compatibility is proven in step 1.8 | VERIFIED licence |
 | Queue/cache | Redis 8+ | Tri-licensed incl. AGPLv3 → avoid as a default | FLAG |
 | Object storage | MinIO Community Edition | AGPLv3, **maintenance mode, no official images/binaries since Oct 2025, repo archived Apr 2026** → not a base for new systems (D-028) | FLAG |

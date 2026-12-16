@@ -15,6 +15,10 @@ Runner = Callable[[list[str]], tuple[int, str]]
 HostLogin = Callable[[str], tuple[bool, str]]  # URL -> (login worked, message)
 Listeners = Callable[[int], list[str]]  # port -> lines describing programs listening on it
 
+# Docker publishes the ports on IPv4 loopback only. "localhost" resolves to ::1 first on Windows,
+# and every connection then waits for an IPv6 timeout (minutes in a test run) - so use the number.
+LOOPBACK = "127.0.0.1"
+
 # Uncommon host ports: avoid clashes with a PostgreSQL/Valkey already installed on the computer.
 DEFAULT_POSTGRES_PORT = "55432"
 DEFAULT_VALKEY_PORT = "56379"
@@ -48,8 +52,9 @@ def generate_env(
         "POSTGRES_PORT": pg_port,
         "VALKEY_PASSWORD": vk_password,
         "VALKEY_PORT": vk_port,
-        "DATABASE_URL": f"postgresql://{user}:{pg_password}@localhost:{pg_port}/{db}",
-        "REDIS_URL": f"redis://:{vk_password}@localhost:{vk_port}/0",
+        "AUTH_DEV_SECRET": token() + token(),
+        "DATABASE_URL": f"postgresql://{user}:{pg_password}@{LOOPBACK}:{pg_port}/{db}",
+        "REDIS_URL": f"redis://:{vk_password}@{LOOPBACK}:{vk_port}/0",
     }
     out: list[str] = []
     for line in example_text.splitlines():
@@ -203,3 +208,14 @@ def diagnose_database(
             "delete .env, tasks.py env-init, tasks.py up.",
         ],
     )
+
+
+def fix_env_hosts(env_text: str) -> str:
+    """Replace ``@localhost:`` by ``@127.0.0.1:`` in the URL lines of an existing ``.env``."""
+    lines = []
+    for line in env_text.splitlines():
+        match = _ASSIGNMENT.match(line)
+        if match and match.group(1) in {"DATABASE_URL", "REDIS_URL"}:
+            line = line.replace("@localhost:", f"@{LOOPBACK}:")
+        lines.append(line)
+    return "\n".join(lines) + "\n"

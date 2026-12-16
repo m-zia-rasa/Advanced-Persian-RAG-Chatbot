@@ -28,7 +28,7 @@ def test_generate_env_fills_passwords_and_consistent_urls() -> None:
     assert len(values["POSTGRES_PASSWORD"]) >= 24
     assert values["POSTGRES_PASSWORD"] in values["DATABASE_URL"]
     assert values["DATABASE_URL"].endswith(
-        f"@localhost:{values['POSTGRES_PORT']}/{values['POSTGRES_DB']}"
+        f"@127.0.0.1:{values['POSTGRES_PORT']}/{values['POSTGRES_DB']}"
     )
     assert values["VALKEY_PASSWORD"] in values["REDIS_URL"]
     assert values["REDIS_URL"].startswith("redis://:")
@@ -183,3 +183,23 @@ def test_password_and_port_are_read_from_the_url() -> None:
     url = "postgresql://u:p%40ss@localhost:55432/rag"
     assert devstack.database_password(url) == "p@ss"
     assert devstack.database_port(url) == 55432
+
+
+def test_generated_urls_use_ipv4_loopback_not_localhost() -> None:
+    values = devstack.parse_env(devstack.generate_env(EXAMPLE, token=counter()))
+    assert "localhost" not in values["DATABASE_URL"]
+    assert "localhost" not in values["REDIS_URL"]
+
+
+def test_fix_env_hosts_rewrites_only_the_url_lines_and_is_idempotent() -> None:
+    old = (
+        "DATABASE_URL=postgresql://u:p@localhost:5432/rag\n"
+        "REDIS_URL=redis://:p@localhost:6379/0\n"
+        "S3_ENDPOINT_URL=http://localhost:9000\n"
+    )
+    fixed = devstack.fix_env_hosts(old)
+    values = devstack.parse_env(fixed)
+    assert values["DATABASE_URL"] == "postgresql://u:p@127.0.0.1:5432/rag"
+    assert values["REDIS_URL"] == "redis://:p@127.0.0.1:6379/0"
+    assert values["S3_ENDPOINT_URL"] == "http://localhost:9000"
+    assert devstack.fix_env_hosts(fixed) == fixed

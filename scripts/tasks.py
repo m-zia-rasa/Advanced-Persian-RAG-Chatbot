@@ -4,7 +4,7 @@ Usage:  python scripts/tasks.py <task>
 Code quality: lint | format | typecheck | test | check | licences
 Database (needs the stack running): migrate
 Local stack (needs Docker Desktop):
-  env-init | up | stack-check | db-check | ps | logs | down | reset
+  env-init | env-fix | up | stack-check | db-check | ps | logs | down | reset
 Each task runs tools from the *current* Python environment (``python -m ...``).
 """
 
@@ -34,7 +34,16 @@ STACK: dict[str, list[str]] = {
     "logs": ["logs", "--tail", "100"],
     "down": ["down"],
 }
-TASK_NAMES = [*QUALITY, "env-init", *STACK, "stack-check", "db-check", "migrate", "reset"]
+TASK_NAMES = [
+    *QUALITY,
+    "env-init",
+    "env-fix",
+    *STACK,
+    "stack-check",
+    "db-check",
+    "migrate",
+    "reset",
+]
 
 
 def _run(cmd: list[str]) -> int:
@@ -122,6 +131,21 @@ def env_init() -> int:
     return 0
 
 
+def env_fix() -> int:
+    env_path = ROOT / devstack.ENV_FILE
+    if not env_path.exists():
+        print("No .env found. Run: python scripts/tasks.py env-init")
+        return 1
+    old = env_path.read_text(encoding="utf-8")
+    new = devstack.fix_env_hosts(old)
+    if new == old.rstrip("\n") + "\n" and "@localhost:" not in old:
+        print(".env already uses 127.0.0.1 - nothing to change.")
+        return 0
+    env_path.write_text(new, encoding="utf-8")
+    print("Updated .env: database/queue URLs now use 127.0.0.1 instead of localhost.")
+    return 0
+
+
 def stack_check() -> int:
     env = _load_env()
     if env is None:
@@ -156,6 +180,8 @@ def main(argv: list[str]) -> int:
         return 0
     if name == "env-init":
         return env_init()
+    if name == "env-fix":
+        return env_fix()
     if name == "stack-check":
         return stack_check()
     if name == "db-check":

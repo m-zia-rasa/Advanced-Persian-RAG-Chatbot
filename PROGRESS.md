@@ -5,14 +5,14 @@
 ## Current state
 
 - **Current phase:** 1 — Platform foundation, identity and tenancy (Phase 0 / Gate 0 = PASS, 2026-12-12)
-- **Current step:** 1.3 — DB layer and first migrations: built and tested (76 tests on PostgreSQL 16 in the sandbox); **waiting for the owner to run it on the Docker stack (PostgreSQL 18)** (`docs/HUMAN_TASKS.md` §13); next: 1.4
-- **Last completed step:** 1.2 (verified on the owner's machine 2026-12-12: images pulled, 5/5 stack checks PASS; commit c617f34)
+- **Current step:** 1.8 — Object storage adapter and worker skeleton. Steps 1.4–1.7 are built and tested in the sandbox (266 tests) and **waiting for the owner's run** (`docs/HUMAN_TASKS.md` §16)
+- **Last completed step:** 1.3 (verified on the owner's machine 2026-12-13, PostgreSQL 18.7, 85 tests passed)
 - **Last updated:** 2026-12-12
 - **Milestone:** none reached yet (M1 after Phase 6, M2 after Phase 8, M3 after Phase 10)
 
 ## Blockers / waiting on the owner
 
-- Step 1.3: apply the new package, follow `docs/HUMAN_TASKS.md` §14 (db-check, then reset + env-init + up + migrate + check) and send the output.
+- Optional quick speed fix now (until the next package): in PowerShell run `(Get-Content .env) -replace '@localhost:','@127.0.0.1:' | Set-Content .env` (D-033).
 - Sync the latest kit into the repo using Git (`docs/HUMAN_TASKS.md` §9): adds the audit, project profile, sample corpus incl. the 4 binary documents, eval seed set, and the hidden files `.gitignore`, `.env.example`, `.claude/**` that web upload skipped.
 - Optional: grant the GitHub connector **write** permission so the agent can commit directly (D-023); a test push returned 403 on 2026-12-10.
 - Optional: read `evals/datasets/seed_v0.md` and report wrong lines (step 0.4).
@@ -62,11 +62,11 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 **Phase 1 — Platform foundation, identity, tenancy**
 - [x] 1.1 Repo scaffold + tooling (sandbox and the owner's Windows 11 / Python 3.12.5: ruff, mypy strict, 10 pytest tests pass; pre-commit hooks validated — `docs/DEVELOPMENT.md`)
 - [x] 1.2 Dev stack (Docker Compose) — verified on the owner's machine (PostgreSQL 18.7, pgvector 0.8.7, Valkey 9.2.2, 5/5 PASS)
-- [~] 1.3 DB layer + first migrations — models, migration 0001, 85 tests green on PostgreSQL 16 in the sandbox. Owner's first run (commit ae5837d): code fine (49 unit tests pass) but `migrate` failed with password authentication from Windows → tooling fix (D-032, L-007); owner must re-run with the new package (`docs/HUMAN_TASKS.md` §14)
-- [ ] 1.4 Auth adapter + tenant resolution
-- [ ] 1.5 RBAC + ACL interfaces
-- [ ] 1.6 Row-Level Security
-- [ ] 1.7 Tenant-isolation test suite
+- [x] 1.3 DB layer + first migrations — verified on the owner's machine 2026-12-13 (PostgreSQL 18.7): migration applied, 85 tests passed (commit c27ad5d fixes). Cause of the first failure: another program on port 5432 (PID 7060). Slow tests (13 min) fixed by D-033 (88 tests, 4.5 s in the sandbox)
+- [x] 1.4 Auth adapter + tenant resolution — dev_local + OIDC verifiers, identity, tenant resolution, FastAPI deps (D-034)
+- [x] 1.5 RBAC + ACL interfaces — permission matrix, groups, document ACL + filter, migration 0002 (D-035)
+- [x] 1.6 Row-Level Security — roles, forced RLS policies, restricted runtime login, migration 0003 (D-037)
+- [x] 1.7 Tenant-isolation test suite — 70 DB tests via restricted login + 24 HTTP tests (worker-path test comes with 1.8)
 - [ ] 1.8 Object storage + worker skeleton
 - [ ] 1.9 CI, health endpoints, audit events
 - [ ] 1.10 Phase 1 report + Gate 1
@@ -177,6 +177,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 
 ## Session log (newest first; one line each)
 
+- 2026-12-14 — Steps 1.4–1.7 built: token verifiers, identity/tenant resolution, RBAC matrix, groups + document ACL, migrations 0002/0003 (forced RLS, roles rag_app/rag_auth), restricted runtime login, FastAPI deps; 266 tests green on PostgreSQL 16 in the sandbox (warnings as errors). Findings: RESET ROLE escape with superuser login (L-009), RETURNING needs SELECT (L-010), Starlette needs httpx2 → D-036. Decisions D-034..D-037.
+- 2026-12-13 — Owner ran db-check/reset/env-init: cause was another program on 5432 (PID 7060); all 6 stack checks and 85 tests passed on PostgreSQL 18.7 but took 13 min because of IPv6 `localhost` timeouts → D-033 (127.0.0.1 URLs, env-fix, connect_timeout), 3 new tests (88). Step 1.3 closed. Starting 1.4; delivering 1.4–1.7 as one bundle (owner prefers fewer, larger deliveries).
 - 2026-12-12 — Owner's step-1.3 run (commit ae5837d): migrate failed with `password authentication failed for user rag_admin` from Windows; 27 DB tests skipped. Root cause unconfirmed (other program on port 5432 or old volume password). Added db-check, host-login check in stack-check, friendly migrate, fail-not-skip for auth errors, new default ports 55432/56379 (D-032, L-007); 9 new tests (85 total, green in sandbox).
 - 2026-12-12 — Owner verified step 1.2 (all checks PASS, commit c617f34). Step 1.3 built: SQLAlchemy 2.1 models, Alembic 0001 with composite tenant FKs, CHECKs from shared enums, immutability/append-only triggers; installed PostgreSQL 16 + pgvector in the sandbox, so DB tests now run for real here (76 passed); mutation check proves the trigger tests bite; licence inventory script (psycopg LGPL reviewed).
 - 2026-12-12 — Owner confirmed step 1.1 on Windows (commit 1000ded). Step 1.2 built: compose (PostgreSQL 18 + pgvector 0.8.7, Valkey 9.2.2), env-init/up/stack-check/down/reset tasks, 20 new tests. Research changed three baseline items: MinIO CE retired → ObjectStore interface + filesystem default (D-028, ADR-012); Redis ≥8 AGPL → Valkey (D-029); pgvector 1.0.0 too new → pin 0.8.7 (D-030).

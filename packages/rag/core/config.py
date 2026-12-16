@@ -31,6 +31,8 @@ class Settings(BaseSettings):
 
     # Data stores
     database_url: SecretStr | None = None
+    # Restricted login of the running app (rag.db.provision); required in staging/prod.
+    runtime_database_url: SecretStr | None = None
     redis_url: SecretStr | None = None
     s3_endpoint_url: str | None = None
     s3_access_key_id: SecretStr | None = None
@@ -39,6 +41,8 @@ class Settings(BaseSettings):
 
     # Authentication (adapter chosen in ADR-006)
     auth_provider: AuthProviderName = "dev_local"
+    auth_dev_secret: SecretStr | None = None  # HS256 key for the dev_local adapter only
+    auth_jwks_url: str | None = None  # OIDC adapter: where the signing keys are published
     auth_jwt_issuer: str | None = None
     auth_jwt_audience: str | None = None
 
@@ -58,6 +62,7 @@ class Settings(BaseSettings):
         problems: list[str] = []
         required = {
             "database_url": self.database_url,
+            "runtime_database_url": self.runtime_database_url,
             "redis_url": self.redis_url,
             "s3_bucket": self.s3_bucket,
             "embedding_model_id": self.embedding_model_id,
@@ -66,10 +71,18 @@ class Settings(BaseSettings):
         problems += [
             f"{name} is required in {self.app_env}" for name, value in required.items() if not value
         ]
+        if (
+            self.database_url
+            and self.runtime_database_url
+            and self.database_url.get_secret_value() == self.runtime_database_url.get_secret_value()
+        ):
+            problems.append("runtime_database_url must differ from the owner database_url")
         if self.auth_provider == "dev_local":
             problems.append(f"auth_provider 'dev_local' is not allowed in {self.app_env}")
-        elif not (self.auth_jwt_issuer and self.auth_jwt_audience):
-            problems.append("auth_jwt_issuer and auth_jwt_audience are required for oidc")
+        elif not (self.auth_jwt_issuer and self.auth_jwt_audience and self.auth_jwks_url):
+            problems.append(
+                "auth_jwt_issuer, auth_jwt_audience and auth_jwks_url are required for oidc"
+            )
         if problems:
             raise ValueError("; ".join(problems))
         return self

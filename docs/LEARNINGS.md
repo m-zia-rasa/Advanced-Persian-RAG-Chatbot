@@ -29,3 +29,20 @@
 - Owner's run of step 1.3: containers healthy, `stack-check` (step 1.2) had passed, but `migrate` failed with *password authentication failed* from Windows, and 27 integration tests were silently skipped. The 1.2 checks only ran commands **inside** the container (local trust authentication), so they could not catch a host-side problem: another program listening on port 5432, or a data volume created with another password.
 - Fixes: `stack-check` now also logs in from the host through the published port; new `db-check` diagnoses the cause; `migrate` shows a short explanation instead of a traceback; integration tests now **fail** (not skip) when the server rejects the password; default host ports moved to 55432/56379 (D-032).
 - General rule: a check must exercise the same path the application uses.
+
+## L-007 update · 2026-12-13 · Cause confirmed on the owner's machine
+`db-check` showed another program (PID 7060) listening on `0.0.0.0:5432`; the container password was correct. After `reset` + new `.env` (ports 55432/56379) all six `stack-check` items passed and `migrate` + 85 tests succeeded on PostgreSQL 18.7.
+
+## L-008 · 2026-12-13 · `localhost` made the test suite take 13-16 minutes on Windows
+- The owner's full `check` took 792 s (and 1006 s once, with a timeout while a VPN was switched on) versus 6 s in the sandbox. Error text showed psycopg first trying `::1` (IPv6) on the published port, which Docker does not open (`127.0.0.1` only), and waiting for a timeout on every new connection.
+- Fix (D-033): generated URLs use `127.0.0.1`; `env-fix` patches an existing `.env`; engines use `connect_timeout=10`. Expected run time after the fix: seconds.
+- VPN note: switching a VPN on/off can briefly break Docker's localhost port forwarding on Windows; re-run the command.
+
+## L-009 · 2026-12-14 · `SET LOCAL ROLE` alone is not a tenant boundary
+`SET ROLE` permissions come from the **session user**, not the current role. If the application logs in as a superuser or table owner, any SQL running in a tenant transaction can `RESET ROLE` and see everything. The boundary needs a restricted login (NOINHERIT, no powerful memberships); a test proves `RESET ROLE` then leaves no table privileges (D-037).
+
+## L-010 · 2026-12-14 · `INSERT ... RETURNING` needs SELECT
+ORM inserts of rows with server-generated keys add `RETURNING`, which requires SELECT privilege. `rag_auth` may only append audit events, so the audit writer (step 1.9) must use a plain INSERT without `RETURNING`.
+
+## L-011 · 2026-12-14 · Starlette now wants `httpx2`
+Starlette ≥ 1.0 imports `httpx2` first and warns when only `httpx` is installed; the test suite runs with `-W error::DeprecationWarning`-clean output after switching (D-036).

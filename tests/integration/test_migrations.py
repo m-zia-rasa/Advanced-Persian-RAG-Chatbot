@@ -17,6 +17,9 @@ EXPECTED_TABLES = {
     "document_revision",
     "ingestion_job",
     "audit_event",
+    "user_group",
+    "user_group_member",
+    "document_acl",
     "alembic_version",
 }
 

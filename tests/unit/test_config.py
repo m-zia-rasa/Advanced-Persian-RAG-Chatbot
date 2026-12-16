@@ -18,11 +18,13 @@ def make(**kwargs: object) -> Settings:
 PROD_OK: dict[str, object] = {
     "app_env": "prod",
     "database_url": "postgresql://u:p@db/rag",
+    "runtime_database_url": "postgresql://runtime:p@db/rag",
     "redis_url": "redis://cache:6379/0",
     "s3_bucket": "rag-docs",
     "embedding_model_id": "example/model",
     "embedding_model_revision": "abc123",
     "auth_provider": "oidc",
+    "auth_jwks_url": "https://issuer.example/jwks",
     "auth_jwt_issuer": "https://issuer.example",
     "auth_jwt_audience": "rag-api",
 }
@@ -96,3 +98,14 @@ def test_secrets_are_masked_in_repr_and_safe_dump() -> None:
 def test_get_settings_is_cached(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("APP_ENV", "test")
     assert get_settings() is get_settings()
+
+
+def test_prod_requires_a_runtime_database_url_different_from_the_owner_url() -> None:
+    values = {**PROD_OK, "runtime_database_url": None}
+    with pytest.raises(ValidationError) as exc:
+        make(**values)
+    assert "runtime_database_url" in str(exc.value)
+    values = {**PROD_OK, "runtime_database_url": PROD_OK["database_url"]}
+    with pytest.raises(ValidationError) as exc:
+        make(**values)
+    assert "must differ" in str(exc.value)
