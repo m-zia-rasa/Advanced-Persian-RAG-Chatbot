@@ -1,0 +1,63 @@
+# Continuous integration: lint, types, all tests (incl. database and queue), licences, secret scan.
+# Actions are pinned to commit hashes (supply-chain safety). Not yet run on GitHub: first run = check.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg18
+        env:
+          POSTGRES_USER: rag_admin
+          POSTGRES_PASSWORD: ci-only-throwaway-password
+          POSTGRES_DB: rag
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rag_admin -d rag"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      valkey:
+        image: valkey/valkey:9.2.2
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://rag_admin:ci-only-throwaway-password@127.0.0.1:5432/rag
+      REDIS_URL: redis://127.0.0.1:6379/0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: constraints/lock-py312-linux.txt
+      - name: Install (exact versions from the lock file)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -c constraints/lock-py312-linux.txt -e ".[dev]"
+      - name: Lint, types and tests (incl. PostgreSQL and Valkey)
+        run: python scripts/tasks.py check
+      - name: Dependency licences
+        run: python scripts/tasks.py licences
+      - name: Secret scan
+        run: python scripts/tasks.py secrets

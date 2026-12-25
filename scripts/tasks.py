@@ -1,17 +1,23 @@
 """Cross-platform task runner (works on Windows, Linux, macOS; no `make` needed).
 
 Usage:  python scripts/tasks.py <task>
-Code quality: lint | format | typecheck | test | check | licences
+First time / after dependency changes: setup
+Code quality: lint | format | typecheck | test | check | licences | secrets
+Run locally (needs the stack): api (http://127.0.0.1:8000/health) | worker
 Database (needs the stack running): migrate
 Local stack (needs Docker Desktop):
-  env-init | env-fix | up | stack-check | db-check | ps | logs | down | reset
+  env-init | env-fix | up | stack-check | db-check | db-backup | db-restore
+  ps | logs | down | reset
 Each task runs tools from the *current* Python environment (``python -m ...``).
 """
 
 from __future__ import annotations
 
+import importlib.util
 import subprocess  # noqa: S404 - fixed argument lists only, no shell
 import sys
+import time
+from datetime import datetime
 from pathlib import Path
 
 import devstack
@@ -27,6 +33,11 @@ QUALITY: dict[str, list[list[str]]] = {
 }
 QUALITY["check"] = QUALITY["lint"] + QUALITY["typecheck"] + QUALITY["test"]
 QUALITY["licences"] = [[PY, "scripts/licences.py", "--check"]]
+QUALITY["secrets"] = [[PY, "scripts/scan_secrets.py"]]
+QUALITY["api"] = [[PY, "-m", "uvicorn", "rag.api.app:create_app", "--factory", "--port", "8000"]]
+QUALITY["worker"] = [
+    [PY, "-m", "celery", "-A", "rag.worker.app", "worker", "-l", "info", "-P", "solo"]
+]
 
 STACK: dict[str, list[str]] = {
     "up": ["up", "-d", "--wait"],
@@ -120,6 +131,32 @@ def migrate() -> int:
     return code
 
 
+def setup() -> int:
+    """Upgrade pip and install the project; retry (without pip's cache) on network problems."""
+    attempts = 3
+    for attempt in range(1, attempts + 1):
+        if attempt > 1:
+            print(f"\nRetrying without pip's download cache (attempt {attempt} of {attempts})...")
+            time.sleep(3)
+        if all(_run(cmd) == 0 for cmd in devstack.install_commands(PY, attempt)):
+            print("\nOK: setup")
+            return 0
+    print("\nFAILED: setup")
+    print("The download from PyPI failed. Check your internet connection, turn the VPN off or on,")
+    print("then run this command again. If it still fails, send the last 30 lines of output.")
+    return 1
+
+
+def _preflight() -> bool:
+    """Stop early with a clear message when dependencies are not installed."""
+    absent = devstack.missing_modules(lambda name: importlib.util.find_spec(name) is not None)
+    if absent:
+        print(f"Missing Python packages: {', '.join(absent)}")
+        print("Run this first:  python scripts/tasks.py setup")
+        return False
+    return True
+
+
 def env_init() -> int:
     target = ROOT / devstack.ENV_FILE
     if target.exists():
@@ -158,6 +195,57 @@ def stack_check() -> int:
     return 0 if failed == 0 else 1
 
 
+def db_backup() -> int:
+    env = _load_env()
+    if env is None:
+        return 1
+    folder = ROOT / devstack.BACKUP_DIR
+    folder.mkdir(exist_ok=True)
+    target = folder / f"rag-{datetime.now().strftime('%Y%m%d-%H%M%S')}.dump"
+    cmd = devstack.backup_command(env)
+    print(f"\n$ {' '.join(cmd)} > {target.relative_to(ROOT)}", flush=True)
+    with target.open("wb") as out:
+        code = subprocess.run(cmd, check=False, cwd=ROOT, stdout=out).returncode  # noqa: S603
+    size = target.stat().st_size
+    head = target.read_bytes()[:8]
+    if code != 0 or not devstack.is_valid_dump(head, size):
+        target.unlink(missing_ok=True)
+        print("FAILED: db-backup (is the stack running? try: tasks.py up)")
+        return 1
+    print(f"OK: db-backup -> {target.relative_to(ROOT)} ({size:,} bytes)")
+    print("Also copy the object files folder (OBJECT_STORE_PATH, default data/objects).")
+    return 0
+
+
+def db_restore(argv: list[str]) -> int:
+    env = _load_env()
+    if env is None:
+        return 1
+    if len(argv) < 3:
+        print("Usage: python scripts/tasks.py db-restore backups/<file>.dump")
+        return 2
+    source = ROOT / argv[2]
+    if not source.is_file() or not devstack.is_valid_dump(
+        source.read_bytes()[:8], source.stat().st_size
+    ):
+        print(f"Not a valid dump file: {argv[2]}")
+        return 1
+    print("This REPLACES the content of the development database with the backup.")
+    if input("Type RESTORE to continue: ").strip() != "RESTORE":
+        print("Cancelled.")
+        return 1
+    with source.open("rb") as handle:
+        code = subprocess.run(  # noqa: S603
+            devstack.restore_command(env), check=False, cwd=ROOT, stdin=handle
+        ).returncode
+    print(
+        "OK: db-restore"
+        if code == 0
+        else "FINISHED with messages: check them (warnings about roles are normal on a new server)"
+    )
+    return 0 if code == 0 else 1
+
+
 def reset() -> int:
     print("This DELETES the local database and queue volumes (development data only).")
     if input("Type RESET to continue: ").strip() != "RESET":
@@ -171,6 +259,14 @@ def main(argv: list[str]) -> int:
     if name not in TASK_NAMES:
         print(f"Unknown task '{name}'. Available: {', '.join(TASK_NAMES)}")
         return 2
+    if (
+        name not in ("setup", "env-init", "env-fix", "licences")
+        and name in QUALITY
+        and not _preflight()
+    ):
+        return 1
+    if name == "setup":
+        return setup()
     if name in QUALITY:
         for cmd in QUALITY[name]:
             if _run(cmd) != 0:
@@ -188,6 +284,10 @@ def main(argv: list[str]) -> int:
         return db_check()
     if name == "migrate":
         return migrate()
+    if name == "db-backup":
+        return db_backup()
+    if name == "db-restore":
+        return db_restore(argv)
     if name == "reset":
         return reset()
     code = _run([*devstack.compose_command(), *STACK[name]])

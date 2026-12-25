@@ -203,3 +203,39 @@ def test_fix_env_hosts_rewrites_only_the_url_lines_and_is_idempotent() -> None:
     assert values["REDIS_URL"] == "redis://:p@127.0.0.1:6379/0"
     assert values["S3_ENDPOINT_URL"] == "http://localhost:9000"
     assert devstack.fix_env_hosts(fixed) == fixed
+
+
+def test_missing_modules_lists_only_what_cannot_be_imported() -> None:
+    present = {"sqlalchemy", "alembic"}
+    result = devstack.missing_modules(lambda name: name in present)
+    assert "fastapi" in result
+    assert "sqlalchemy" not in result
+    assert devstack.missing_modules(lambda name: True) == []
+
+
+def test_install_commands_upgrade_pip_first_and_skip_the_cache_on_retries() -> None:
+    first = devstack.install_commands("python", 1)
+    assert first[0][-3:] == ["install", "--upgrade", "pip"]
+    assert first[1][-2:] == ["-e", ".[dev]"]
+    retry = devstack.install_commands("python", 2)
+    assert all("--no-cache-dir" in cmd for cmd in retry)
+    assert all("--no-cache-dir" not in cmd for cmd in first)
+
+
+def test_backup_command_dumps_the_configured_database_in_custom_format() -> None:
+    cmd = devstack.backup_command({"POSTGRES_USER": "u", "POSTGRES_DB": "d"})
+    assert cmd[:2] == ["docker", "compose"]
+    assert cmd[-6:] == ["pg_dump", "-U", "u", "-d", "d", "-Fc"]
+    assert "-T" in cmd  # no pseudo-terminal: binary output must stay clean
+
+
+def test_restore_command_replaces_content_without_owner_changes() -> None:
+    cmd = devstack.restore_command({"POSTGRES_USER": "u", "POSTGRES_DB": "d"})
+    assert "pg_restore" in cmd
+    assert {"--clean", "--if-exists", "--no-owner"} <= set(cmd)
+
+
+def test_dump_validation_checks_magic_and_size() -> None:
+    assert devstack.is_valid_dump(b"PGDMP\x01\x0f", 5000)
+    assert not devstack.is_valid_dump(b"PGDMP\x01", 50)  # too small
+    assert not devstack.is_valid_dump(b"<html>", 5000)  # not a dump

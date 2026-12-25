@@ -46,3 +46,12 @@ ORM inserts of rows with server-generated keys add `RETURNING`, which requires S
 
 ## L-011 · 2026-12-14 · Starlette now wants `httpx2`
 Starlette ≥ 1.0 imports `httpx2` first and warns when only `httpx` is installed; the test suite runs with `-W error::DeprecationWarning`-clean output after switching (D-036).
+
+## L-012 · 2026-12-21 · A failed install produced a misleading type-check report
+Owner's `pip install -e ".[dev]"` stopped on `opentelemetry-api>=1.44.0 (from fastapi): from versions: none` (FastAPI has required it since well before 0.150; PyPI serves it for Python 3.12, checked 2026-12-21; a fresh Linux venv installs everything from the lock file). The follow-up `check` ran `mypy` with half the packages missing and printed nine confusing errors. Probable causes on the owner's side: network/VPN or a stale pip cache with pip 24.2. Fixes: `tasks.py setup` (upgrade pip, retry without cache), a preflight that names missing packages, and CI installing from the lock file (D-040).
+
+## L-013 · 2026-12-21 · Celery has no type information; tests can run a real worker
+`mypy` needs `ignore_missing_imports` for `celery`/`kombu`. `celery.contrib.testing.worker.start_worker(app, pool="solo", perform_ping_check=False)` runs a real worker thread inside pytest, so the broker round trip is tested without a separate process.
+
+## L-014 · 2026-12-21 · `SET LOCAL ROLE` + `RETURNING` + audit: three details that bit once
+Covered by L-009/L-010; the audit writer and worker job helpers are the reference implementations (plain INSERT for the append-only table, `RETURNING` only on tables the role may read).

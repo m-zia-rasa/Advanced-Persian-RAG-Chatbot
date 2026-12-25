@@ -17,6 +17,9 @@ dependencies = [
     "pyjwt[crypto]==2.15.1",
     "fastapi==0.168.0",
     "httpx2==2.18.1",
+    "uvicorn==0.58.0",
+    "celery==5.7.0",
+    "redis==8.2.1",
 ]
 
 [project.optional-dependencies]
@@ -66,6 +69,10 @@ mypy_path = ["packages", "scripts"]
 plugins = ["pydantic.mypy"]
 files = ["packages", "scripts"]
 explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["celery", "celery.*", "kombu", "kombu.*"]
+ignore_missing_imports = true  # Celery ships no type information
 
 [tool.coverage.run]
 source = ["packages"]

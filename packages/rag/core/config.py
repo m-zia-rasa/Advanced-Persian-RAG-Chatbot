@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     # Restricted login of the running app (rag.db.provision); required in staging/prod.
     runtime_database_url: SecretStr | None = None
     redis_url: SecretStr | None = None
+    # Object storage: "filesystem" (V1 default); S3-compatible when first needed (D-038)
+    object_store_backend: Literal["filesystem"] = "filesystem"
+    object_store_path: str = "data/objects"
     s3_endpoint_url: str | None = None
     s3_access_key_id: SecretStr | None = None
     s3_secret_access_key: SecretStr | None = None

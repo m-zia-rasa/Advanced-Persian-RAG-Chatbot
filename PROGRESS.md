@@ -4,10 +4,10 @@
 
 ## Current state
 
-- **Current phase:** 1 — Platform foundation, identity and tenancy (Phase 0 / Gate 0 = PASS, 2026-12-12)
-- **Current step:** 1.8 — Object storage adapter and worker skeleton. Steps 1.4–1.7 are built and tested in the sandbox (266 tests) and **waiting for the owner's run** (`docs/HUMAN_TASKS.md` §16)
-- **Last completed step:** 1.3 (verified on the owner's machine 2026-12-13, PostgreSQL 18.7, 85 tests passed)
-- **Last updated:** 2026-12-12
+- **Current phase:** 1 — Platform foundation, identity and tenancy: all steps built; **Gate 1 waits for the owner's run and the first GitHub CI run** (`docs/phase-reports/phase-1.md`)
+- **Current step:** 1.10 — Phase 1 report and gate (owner: run `docs/HUMAN_TASKS.md` §17; push and check the CI result on GitHub)
+- **Last completed step:** 1.9 (sandbox-verified: 365 tests; clean-venv install from the lock file)
+- **Last updated:** 2026-12-21
 - **Milestone:** none reached yet (M1 after Phase 6, M2 after Phase 8, M3 after Phase 10)
 
 ## Blockers / waiting on the owner
@@ -67,9 +67,9 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 - [x] 1.5 RBAC + ACL interfaces — permission matrix, groups, document ACL + filter, migration 0002 (D-035)
 - [x] 1.6 Row-Level Security — roles, forced RLS policies, restricted runtime login, migration 0003 (D-037)
 - [x] 1.7 Tenant-isolation test suite — 70 DB tests via restricted login + 24 HTTP tests (worker-path test comes with 1.8)
-- [ ] 1.8 Object storage + worker skeleton
-- [ ] 1.9 CI, health endpoints, audit events
-- [ ] 1.10 Phase 1 report + Gate 1
+- [x] 1.8 Object storage + worker skeleton — filesystem ObjectStore with contract tests, Celery app, TenantTask, idempotent job helpers, real-broker round trip (D-038)
+- [x] 1.9 CI, health endpoints, audit events — GitHub Actions workflow (not yet run), `/health` `/ready`, request ids, audit writer wired into auth failures, secret scanner, backup/restore baseline (D-039, D-040)
+- [~] 1.10 Phase 1 report + Gate 1 — report written; open: owner's run (PostgreSQL 18, Valkey) and first CI run
 
 **Phase 2 — Persian/Dari language engine + eval harness**
 - [ ] 2.1 Package skeleton + spec versioning
@@ -177,6 +177,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 
 ## Session log (newest first; one line each)
 
+- 2026-12-21 — Owner's pip install failed on Windows (opentelemetry-api not found) → `setup` task + preflight (D-040, L-012). Built 1.8 (object store, Celery tenant tasks, idempotent jobs) and 1.9 (CI workflow, /health, /ready, request ids, audit events, secret scanner, backup baseline verified by a real dump/restore). 365 tests green in the sandbox and in a fresh venv installed from the lock file; real uvicorn smoke test OK. Gate 1 report written.
+- (earlier) — Owner pushed 1.4–1.7 (commit 319ff76); install and type-check failed on his machine because pip could not fetch a dependency.
 - 2026-12-14 — Steps 1.4–1.7 built: token verifiers, identity/tenant resolution, RBAC matrix, groups + document ACL, migrations 0002/0003 (forced RLS, roles rag_app/rag_auth), restricted runtime login, FastAPI deps; 266 tests green on PostgreSQL 16 in the sandbox (warnings as errors). Findings: RESET ROLE escape with superuser login (L-009), RETURNING needs SELECT (L-010), Starlette needs httpx2 → D-036. Decisions D-034..D-037.
 - 2026-12-13 — Owner ran db-check/reset/env-init: cause was another program on 5432 (PID 7060); all 6 stack checks and 85 tests passed on PostgreSQL 18.7 but took 13 min because of IPv6 `localhost` timeouts → D-033 (127.0.0.1 URLs, env-fix, connect_timeout), 3 new tests (88). Step 1.3 closed. Starting 1.4; delivering 1.4–1.7 as one bundle (owner prefers fewer, larger deliveries).
 - 2026-12-12 — Owner's step-1.3 run (commit ae5837d): migrate failed with `password authentication failed for user rag_admin` from Windows; 27 DB tests skipped. Root cause unconfirmed (other program on port 5432 or old volume password). Added db-check, host-login check in stack-check, friendly migrate, fail-not-skip for auth errors, new default ports 55432/56379 (D-032, L-007); 9 new tests (85 total, green in sandbox).

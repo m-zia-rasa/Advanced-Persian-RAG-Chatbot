@@ -1,5 +1,7 @@
 """Engine and session helpers (synchronous SQLAlchemy 2 + psycopg 3, see D-031)."""
 
+from functools import lru_cache
+
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -33,3 +35,16 @@ def make_engine(url: str | None = None, *, echo: bool = False) -> Engine:
 
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(engine, expire_on_commit=False)
+
+
+@lru_cache
+def get_session_factory() -> sessionmaker[Session]:
+    """Process-wide session factory of the running application (API and workers).
+
+    Uses ``RUNTIME_DATABASE_URL`` (restricted login) when set, otherwise ``DATABASE_URL``.
+    """
+    settings = get_settings()
+    secret = settings.runtime_database_url or settings.database_url
+    if secret is None:
+        raise RuntimeError("RUNTIME_DATABASE_URL / DATABASE_URL is not configured")
+    return make_session_factory(make_engine(secret.get_secret_value()))

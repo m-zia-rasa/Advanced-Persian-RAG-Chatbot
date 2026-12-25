@@ -250,7 +250,7 @@ Do: non-superuser, non-owner runtime role; `ENABLE` + `FORCE` RLS; `USING` and `
 Do: tests through API, direct runtime-role DB queries, and worker code path (the worker-path test is added in step 1.8 together with the worker skeleton). Out: `tests/security/test_tenant_isolation_*.py` run in CI. Verify: Tenant A can neither read nor mutate Tenant B. Refs: [V0 §4.3, §16.5]
 
 **1.8 Object storage adapter and worker skeleton** `[C]`
-Do: `ObjectStore` interface with a filesystem backend (default for dev/tests) and an S3-compatible backend (boto-style, tested against a local S3 service such as SeaweedFS only if the pilot needs it, ADR-012) with tenant-scoped prefixes; Celery app on Valkey; tenant context propagated into jobs; idempotent job base class. Verify: job without tenant context is rejected; cross-tenant object access denied. Refs: [V0 §9.5] [RM §18.2]
+Do: `ObjectStore` interface with a filesystem backend (default for dev/tests) with tenant-scoped prefixes (the S3-compatible backend is deferred until first needed and must pass the same contract tests — D-038); Celery app on Valkey; tenant context propagated into jobs; idempotent job base class. Verify: job without tenant context is rejected; cross-tenant object access denied. Refs: [V0 §9.5] [RM §18.2]
 
 **1.9 CI, health endpoints, audit events** `[C]`
 Do: CI pipeline (lint, types, unit, integration with service containers); `/health` and `/ready`; audit-event writer. Verify: CI green; audit event recorded for tenant-affecting actions. Refs: [V0 §21]
@@ -620,6 +620,10 @@ Initial values come from the reference documents (dated 2026-12-07). **Updated 2
 | Database | PostgreSQL 18 (18.7); 19.0 just released | Image `pgvector/pgvector:0.8.7-pg18`; first `docker compose pull` confirms the tag | PARTIAL |
 | Auth | PyJWT 2.15.1 (MIT) · cryptography 51.0.1 (Apache-2.0 OR BSD-3) | JWT verification; licences read from package metadata 2026-12-14 | VERIFIED licence |
 | API | FastAPI 0.168.0 (MIT) · Starlette 1.10.0 (BSD-3) | Verified by the tests of steps 1.4-1.7 | VERIFIED licence |
+| Queue | Celery 5.7.0 (BSD-3) · kombu 5.7.0 · redis-py 8.2.1 (MIT) | Tested against Redis 7.0 in the sandbox; Valkey run by the owner pending | PARTIAL |
+| Server | uvicorn 0.58.0 (BSD-3) | Smoke-tested (`/health`, `/ready`) | VERIFIED licence |
+| Telemetry | opentelemetry-api 1.46.1 | Hard dependency of FastAPI 0.168; wanted anyway for step 9.4 | VERIFIED |
+| CI | GitHub Actions: checkout v7.0.1, setup-python v7.1.0 (pinned by hash) | Workflow not yet run on GitHub | UNVERIFIED |
 | HTTP | httpx2 2.18.1 (BSD-3, fork of httpx 0.28.1 by Pydantic) | Required by Starlette ≥ 1.0 TestClient; replaces httpx (D-036) | VERIFIED licence |
 | Queue/cache | Valkey 9.2.2 (BSD-3-Clause) | Redis ≥ 8 is RSALv2/SSPLv1/AGPLv3; ≤ 7.2 BSD; Valkey is a protocol-compatible fork (D-029). Celery compatibility is proven in step 1.8 | VERIFIED licence |
 | Queue/cache | Redis 8+ | Tri-licensed incl. AGPLv3 → avoid as a default | FLAG |

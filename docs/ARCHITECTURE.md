@@ -105,3 +105,15 @@ Same container images everywhere (NFR-11). Model providers are external APIs or 
 ## 7. Out of scope of this document
 
 Detailed schemas (steps 1.3, 4.1), API contracts (8.6), UI design (8.x), connector contracts (8.8).
+
+## 8. Implemented building blocks (Phase 1)
+| Concern | Where | Notes |
+|---|---|---|
+| Settings | `rag.core.config` | validated; protected environments need complete, safe configuration |
+| Database | `rag.db` (models, migrations 0001-0003, `rls`, `provision`) | composite tenant keys, forced RLS, restricted runtime login |
+| Identity & tenancy | `rag.tenancy`, `rag.api.deps` | tenant resolved server-side; roles; document ACL filter |
+| API | `rag.api.app.create_app` | `/health`, `/ready`, request ids, docs only in development |
+| Audit | `rag.audit`, events `auth.failed`, `access.denied` | append-only table, redacted details, plain INSERT |
+| Object files | `rag.storage` | filesystem backend, contract-tested (S3 later, D-038) |
+| Workers | `rag.worker` | Celery; tenant-confined tasks; idempotent job helpers |
+| Quality | `scripts/tasks.py`, `.github/workflows/ci.yml` | lint, strict types, tests on real PostgreSQL + broker, licences, secret scan |

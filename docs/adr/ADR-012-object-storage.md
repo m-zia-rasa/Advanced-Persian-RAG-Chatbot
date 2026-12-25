@@ -6,7 +6,10 @@ Options considered:
 - A. Keep MinIO built from source — supply-chain and patching burden for a solo developer.
 - B. Self-hosted S3 service (SeaweedFS first candidate) always in the stack.
 - C. `ObjectStore` interface: filesystem backend by default (docker volume / VM disk), S3-compatible backend (cloud S3 or SeaweedFS) when needed.
-Decision: C. V1 pilot on one VM uses the filesystem backend with per-tenant directories and SHA-256 content addressing; the S3 backend is implemented and tested in step 1.8 so customers or clouds with S3 can use it; a SeaweedFS service is added to Compose only if that test needs it.
+Decision: C. V1 pilot on one VM uses the filesystem backend with per-tenant directories and SHA-256 hashing. **Update 2026-12-21 (D-038):** the S3 backend is *not* built in step 1.8; it is added when first needed and must pass the same contract tests (`tests/unit/test_object_store.py`).
 Evidence: `docs/research/candidates-2026-12.md` §5; D-028.
 Consequences: Fewer moving parts in dev; backups must include the object directory (step 9.6); horizontal scaling of workers needs shared storage (then S3 backend).
 Revisit trigger: more than one app host needs the files; customer requires S3; filesystem backup/restore proves error-prone.
+
+## Implementation notes (step 1.8)
+`rag.storage` (`ObjectStore` protocol, `FilesystemObjectStore`, `revision_key`): keys are server-generated ASCII ids; tenant directory per tenant id; atomic write (temp file + fsync + rename); same key + same content is a no-op, different content raises `ObjectExists` (originals are immutable); hash verification on read; size limit enforced while streaming; symlink and `..` escapes refused; Windows reserved names refused. 41 contract tests.

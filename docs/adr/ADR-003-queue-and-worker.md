@@ -7,3 +7,6 @@ Decision: A as baseline, **using Valkey (BSD-3, Redis protocol) as the broker in
 Evidence: reference documents; no benchmark yet.
 Consequences: One more service (Redis) in Compose; tenant context must be passed in every job (N3).
 Revisit trigger: operational burden or hosting limits make Redis impractical (see ADR-007), or job volume needs scheduling features the chosen queue lacks.
+
+## Implementation notes (step 1.8, 2026-12-21)
+Celery 5.7.0 + redis-py 8.2.1 on a Redis-protocol broker. Safe defaults: JSON only, `acks_late`, `reject_on_worker_lost`, prefetch 1, time limits. `TenantTask` refuses calls without a valid `tenant_id` at enqueue time and at execution time, and gives tasks a tenant-confined database transaction (`self.tenant_scope()`). Job bookkeeping uses a conditional-UPDATE state machine and `INSERT ... ON CONFLICT` for idempotent claims (8-thread race tests). A round trip through a real broker was tested against Redis 7.0 in the sandbox; **the owner's Valkey run is still to be confirmed** (compatibility claim D-029).

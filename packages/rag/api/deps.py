@@ -6,30 +6,39 @@ database operation. ``X-Tenant`` is only a *selector* among the tenants the user
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Iterator
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
 
+from rag.audit import record_event
 from rag.core.config import Settings, get_settings
 from rag.db.rls import auth_session, tenant_session
-from rag.db.session import make_engine, make_session_factory
-from rag.tenancy.errors import AuthenticationError
+from rag.db.session import get_session_factory as _shared_session_factory
+from rag.tenancy.errors import AccessDenied, AuthenticationError
 from rag.tenancy.identity import authenticate, resolve_tenant_context
 from rag.tenancy.principal import Principal, TenantContext
 from rag.tenancy.rbac import Action, require
 from rag.tenancy.tokens import DevLocalJwtVerifier, HttpJwks, OidcJwtVerifier, TokenVerifier
 
 
-@lru_cache
 def get_session_factory() -> sessionmaker[Session]:
-    settings = get_settings()
-    secret = settings.runtime_database_url or settings.database_url
-    if secret is None:
-        raise RuntimeError("RUNTIME_DATABASE_URL / DATABASE_URL is not configured")
-    return make_session_factory(make_engine(secret.get_secret_value()))
+    return _shared_session_factory()
+
+
+log = logging.getLogger(__name__)
+
+
+def _audit(factory: sessionmaker[Session], **event: object) -> None:
+    """Write an audit event in its own transaction; a failure never changes the response."""
+    try:
+        with auth_session(factory) as session:
+            record_event(session, **event)  # type: ignore[arg-type]
+    except Exception:
+        log.exception("could not write audit event %s", event.get("action"))
 
 
 @lru_cache
@@ -65,20 +74,37 @@ def _bearer_token(authorization: str | None) -> str:
 def get_principal(
     factory: Annotated[sessionmaker[Session], Depends(get_session_factory)],
     verifier: Annotated[TokenVerifier, Depends(get_token_verifier)],
+    request: Request,
     authorization: Annotated[str | None, Header()] = None,
 ) -> Principal:
-    claims = verifier.verify(_bearer_token(authorization))
-    with auth_session(factory) as session:
-        return authenticate(session, claims, get_settings().auth_provider)
+    trace_id = getattr(request.state, "request_id", None)
+    try:
+        claims = verifier.verify(_bearer_token(authorization))
+        with auth_session(factory) as session:
+            return authenticate(session, claims, get_settings().auth_provider)
+    except AuthenticationError:
+        _audit(factory, action="auth.failed", trace_id=trace_id, details={"path": request.url.path})
+        raise
 
 
 def get_tenant_context(
     principal: Annotated[Principal, Depends(get_principal)],
     factory: Annotated[sessionmaker[Session], Depends(get_session_factory)],
+    request: Request,
     x_tenant: Annotated[str | None, Header()] = None,
 ) -> TenantContext:
-    with auth_session(factory) as session:
-        return resolve_tenant_context(session, principal, x_tenant)
+    try:
+        with auth_session(factory) as session:
+            return resolve_tenant_context(session, principal, x_tenant)
+    except AccessDenied:
+        _audit(
+            factory,
+            action="access.denied",
+            actor_user_id=principal.user_id,
+            trace_id=getattr(request.state, "request_id", None),
+            details={"path": request.url.path, "tenant_selector": (x_tenant or "")[:100]},
+        )
+        raise
 
 
 def get_tenant_db(

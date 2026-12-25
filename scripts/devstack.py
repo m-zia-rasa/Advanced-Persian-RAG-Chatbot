@@ -219,3 +219,53 @@ def fix_env_hosts(env_text: str) -> str:
             line = line.replace("@localhost:", f"@{LOOPBACK}:")
         lines.append(line)
     return "\n".join(lines) + "\n"
+
+
+REQUIRED_MODULES = (
+    "pydantic_settings",
+    "sqlalchemy",
+    "alembic",
+    "psycopg",
+    "jwt",
+    "fastapi",
+    "httpx2",
+    "yaml",
+)
+
+
+def missing_modules(is_importable: Callable[[str], bool]) -> list[str]:
+    """Names of required third-party modules that cannot be imported."""
+    return [name for name in REQUIRED_MODULES if not is_importable(name)]
+
+
+def install_commands(python: str, attempt: int) -> list[list[str]]:
+    """pip commands for ``setup``: upgrade pip, then install; later attempts skip the cache."""
+    base = [python, "-m", "pip"]
+    no_cache = ["--no-cache-dir"] if attempt > 1 else []
+    return [
+        [*base, "install", "--upgrade", "pip", *no_cache],
+        [*base, "install", "-e", ".[dev]", *no_cache],
+    ]
+
+
+BACKUP_DIR = "backups"
+DUMP_MAGIC = b"PGDMP"  # first bytes of a pg_dump custom-format archive
+
+
+def backup_command(env: Mapping[str, str]) -> list[str]:
+    """Command whose standard output is a compressed custom-format dump of the dev database."""
+    user = env.get("POSTGRES_USER", "rag_admin")
+    db = env.get("POSTGRES_DB", "rag")
+    return [*compose_command(), "exec", "-T", "postgres", "pg_dump", "-U", user, "-d", db, "-Fc"]
+
+
+def restore_command(env: Mapping[str, str]) -> list[str]:
+    """Command that reads a custom-format dump on standard input and replaces the database."""
+    user = env.get("POSTGRES_USER", "rag_admin")
+    db = env.get("POSTGRES_DB", "rag")
+    cmd = [*compose_command(), "exec", "-T", "postgres", "pg_restore", "-U", user, "-d", db]
+    return [*cmd, "--clean", "--if-exists", "--no-owner"]
+
+
+def is_valid_dump(head: bytes, size: int) -> bool:
+    return size > 100 and head.startswith(DUMP_MAGIC)
