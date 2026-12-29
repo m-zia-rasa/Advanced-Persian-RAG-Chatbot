@@ -9,6 +9,7 @@ Status: **planning complete, implementation starting (Phase 0A).** See `PROGRESS
 |---|---|
 | The owner (Dari guide) | `docs/HUMAN_TASKS.md` |
 | An AI agent | `AGENTS.md` → `PROGRESS.md` → `IMPLEMENTATION_PLAN.md` |
+| Starting a new chat/session | `docs/HANDOFF.md` (complete state, rules and next steps) |
 | Looking for decisions / deviations | `DECISIONS.md` |
 | Looking for the original research | `docs/reference/` (frozen) |
 

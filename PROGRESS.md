@@ -4,10 +4,10 @@
 
 ## Current state
 
-- **Current phase:** 1 — Platform foundation, identity and tenancy: all steps built; **Gate 1 waits for the owner's run and the first GitHub CI run** (`docs/phase-reports/phase-1.md`)
-- **Current step:** 1.10 — Phase 1 report and gate (owner: run `docs/HUMAN_TASKS.md` §17; push and check the CI result on GitHub)
-- **Last completed step:** 1.9 (sandbox-verified: 365 tests; clean-venv install from the lock file)
-- **Last updated:** 2026-12-21
+- **Current phase:** 1 — Platform foundation: all steps built; **Gate 1 still open** (owner's full run on PostgreSQL 18 + Valkey, and the first GitHub CI run)
+- **Current step:** 1.10 — Phase 1 gate. Owner: apply the final package, recreate `.venv`, run `docs/HUMAN_TASKS.md` §18, report `check` result and the CI status. Then Phase 2.
+- **Last completed step:** 1.9 (406 tests green in the sandbox on PostgreSQL 16 + Redis 7.0; owner has confirmed 1.1–1.3 on PostgreSQL 18.7)
+- **Last updated:** 2026-12-23
 - **Milestone:** none reached yet (M1 after Phase 6, M2 after Phase 8, M3 after Phase 10)
 
 ## Blockers / waiting on the owner
@@ -177,6 +177,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 
 ## Session log (newest first; one line each)
 
+- 2026-12-23 — Owner ran package 1.8–1.9 (commit 7bbc2c2): `Unknown task 'setup'` (my silent-edit bug, L-015) and `No module named 'rag'` (moved folder, L-016). Fixed: task registry + 41 wiring tests + project preflight (D-041); verified real `setup` on empty/moved/space-containing paths; 406 tests green. Chat closed; handoff file `docs/HANDOFF.md` written for a new chat.
 - 2026-12-21 — Owner's pip install failed on Windows (opentelemetry-api not found) → `setup` task + preflight (D-040, L-012). Built 1.8 (object store, Celery tenant tasks, idempotent jobs) and 1.9 (CI workflow, /health, /ready, request ids, audit events, secret scanner, backup baseline verified by a real dump/restore). 365 tests green in the sandbox and in a fresh venv installed from the lock file; real uvicorn smoke test OK. Gate 1 report written.
 - (earlier) — Owner pushed 1.4–1.7 (commit 319ff76); install and type-check failed on his machine because pip could not fetch a dependency.
 - 2026-12-14 — Steps 1.4–1.7 built: token verifiers, identity/tenant resolution, RBAC matrix, groups + document ACL, migrations 0002/0003 (forced RLS, roles rag_app/rag_auth), restricted runtime login, FastAPI deps; 266 tests green on PostgreSQL 16 in the sandbox (warnings as errors). Findings: RESET ROLE escape with superuser login (L-009), RETURNING needs SELECT (L-010), Starlette needs httpx2 → D-036. Decisions D-034..D-037.

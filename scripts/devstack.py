@@ -222,6 +222,7 @@ def fix_env_hosts(env_text: str) -> str:
 
 
 REQUIRED_MODULES = (
+    "rag",
     "pydantic_settings",
     "sqlalchemy",
     "alembic",

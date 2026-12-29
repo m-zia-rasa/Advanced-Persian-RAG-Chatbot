@@ -55,3 +55,9 @@ Owner's `pip install -e ".[dev]"` stopped on `opentelemetry-api>=1.44.0 (from fa
 
 ## L-014 · 2026-12-21 · `SET LOCAL ROLE` + `RETURNING` + audit: three details that bit once
 Covered by L-009/L-010; the audit writer and worker job helpers are the reference implementations (plain INSERT for the append-only table, `RETURNING` only on tables the role may read).
+
+## L-015 · 2026-12-23 · A scripted edit that silently matched nothing shipped a broken feature
+`str.replace()` without an assertion did nothing when `ruff format` had re-wrapped the target list, so the tasks `setup`, `db-backup`, `db-restore` existed as functions but were missing from the name list ("Unknown task"). The unit tests exercised helper functions, not the command wiring. **Rules:** every scripted edit must assert that its target text was found (`assert old in text`); keep one registry instead of parallel lists; test the wiring of every command through its public entry point (D-041).
+
+## L-016 · 2026-12-23 · Moving or renaming the project folder breaks `.venv`
+A virtual environment stores absolute paths. After the owner moved the project (new path also contains spaces), the editable install pointed to the old folder: `ModuleNotFoundError: No module named 'rag'`. Fix: delete `.venv`, create it again and run `tasks.py setup`; the preflight now says so. Paths with spaces work (tested). The earlier "pip could not find opentelemetry-api" failure was transient (the same package downloaded normally later; `pip config list` was empty).

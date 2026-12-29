@@ -24,6 +24,7 @@ Project: **Persian / Afghan Dari RAG Platform** (owner: RASA). Read this file fi
 9. **Pin** dependency versions, model revisions, tokenizer/OCR/parser versions. Record every model/library licence in the registry (`IMPLEMENTATION_PLAN.md` Appendix A / `docs/research/`).
 10. **Secrets:** never write, request, echo or commit API keys/passwords/tokens. If the owner pastes one, tell them to revoke/rotate it. Use `.env` (gitignored) and `.env.example` (names only). If you find a committed secret in any repo, report it at once.
 11. **Real documents are private.** Never commit customer/real documents or model weights; use synthetic/anonymised fixtures. `knowledge_sources/` is gitignored.
+13. **Scripted edits must assert that each replacement matched** (`assert old in text`), and every new command/feature needs a test through its real entry point (L-015). Formatters can re-wrap code and make a blind `replace` silently fail.
 12. **Persian/Dari quality is measured, not assumed.** Always report Dari (`fa-AF`) and Iranian Persian (`fa-IR`) results separately. Native-speaker review is a human task.
 
 ## 3. Communication with the owner

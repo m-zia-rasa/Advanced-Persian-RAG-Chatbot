@@ -19,3 +19,8 @@
   2. **First CI run on GitHub** after the push.
   3. Real identity provider not chosen or tested (`HttpJwks` only against a fake transport); S3 object backend not built (D-038); restricted runtime login not yet wired into a dev convenience task; Docker restore drill pending (9.6).
 - **Next allowed phase:** Phase 2 (Persian/Dari language engine and evaluation harness) after the gate is confirmed.
+
+## Update 2026-12-23 — bugs found by the owner's first run and fixed
+1. `tasks.py setup` / `db-backup` / `db-restore` were not registered (silent scripted-edit failure, L-015) → one command registry + 41 wiring tests (D-041).
+2. Moved project folder broke `.venv` (L-016) → preflight checks that the project is importable and explains the fix; `HUMAN_TASKS` §18.
+3. Test totals after the fixes: **406 passed** (268 unit + 138 integration) on PostgreSQL 16 + Redis 7.0 in the sandbox. Still open: the owner's run on PostgreSQL 18 + Valkey and the first CI run on GitHub.

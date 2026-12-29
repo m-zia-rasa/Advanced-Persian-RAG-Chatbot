@@ -1,14 +1,18 @@
 """Cross-platform task runner (works on Windows, Linux, macOS; no `make` needed).
 
 Usage:  python scripts/tasks.py <task>
-First time / after dependency changes: setup
-Code quality: lint | format | typecheck | test | check | licences | secrets
-Run locally (needs the stack): api (http://127.0.0.1:8000/health) | worker
-Database (needs the stack running): migrate
-Local stack (needs Docker Desktop):
-  env-init | env-fix | up | stack-check | db-check | db-backup | db-restore
-  ps | logs | down | reset
+
+First time / after moving the folder / after dependency changes:
+  setup
+Code quality:
+  lint | format | typecheck | test | check | licences | secrets
+Run locally (needs the stack; start it with `up`, then `migrate`):
+  api (http://127.0.0.1:8000/health) | worker
+Local Docker stack (needs Docker Desktop):
+  env-init | env-fix | up | ps | logs | down | stack-check | db-check
+  migrate | db-backup | db-restore <file> | reset
 Each task runs tools from the *current* Python environment (``python -m ...``).
+Every task name is registered once in ``COMMANDS`` below (a test checks that).
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ import importlib.util
 import subprocess  # noqa: S404 - fixed argument lists only, no shell
 import sys
 import time
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -25,19 +30,19 @@ import devstack
 PY = sys.executable
 ROOT = Path(__file__).resolve().parent.parent
 
-QUALITY: dict[str, list[list[str]]] = {
+Command = Callable[[list[str]], int]
+
+SEQUENCES: dict[str, list[list[str]]] = {
     "lint": [[PY, "-m", "ruff", "check", "."], [PY, "-m", "ruff", "format", "--check", "."]],
     "format": [[PY, "-m", "ruff", "check", "--fix", "."], [PY, "-m", "ruff", "format", "."]],
     "typecheck": [[PY, "-m", "mypy"]],
     "test": [[PY, "-m", "pytest"]],
+    "licences": [[PY, "scripts/licences.py", "--check"]],
+    "secrets": [[PY, "scripts/scan_secrets.py"]],
+    "api": [[PY, "-m", "uvicorn", "rag.api.app:create_app", "--factory", "--port", "8000"]],
+    "worker": [[PY, "-m", "celery", "-A", "rag.worker.app", "worker", "-l", "info", "-P", "solo"]],
 }
-QUALITY["check"] = QUALITY["lint"] + QUALITY["typecheck"] + QUALITY["test"]
-QUALITY["licences"] = [[PY, "scripts/licences.py", "--check"]]
-QUALITY["secrets"] = [[PY, "scripts/scan_secrets.py"]]
-QUALITY["api"] = [[PY, "-m", "uvicorn", "rag.api.app:create_app", "--factory", "--port", "8000"]]
-QUALITY["worker"] = [
-    [PY, "-m", "celery", "-A", "rag.worker.app", "worker", "-l", "info", "-P", "solo"]
-]
+SEQUENCES["check"] = SEQUENCES["lint"] + SEQUENCES["typecheck"] + SEQUENCES["test"]
 
 STACK: dict[str, list[str]] = {
     "up": ["up", "-d", "--wait"],
@@ -45,16 +50,6 @@ STACK: dict[str, list[str]] = {
     "logs": ["logs", "--tail", "100"],
     "down": ["down"],
 }
-TASK_NAMES = [
-    *QUALITY,
-    "env-init",
-    "env-fix",
-    *STACK,
-    "stack-check",
-    "db-check",
-    "migrate",
-    "reset",
-]
 
 
 def _run(cmd: list[str]) -> int:
@@ -152,6 +147,9 @@ def _preflight() -> bool:
     absent = devstack.missing_modules(lambda name: importlib.util.find_spec(name) is not None)
     if absent:
         print(f"Missing Python packages: {', '.join(absent)}")
+        if "rag" in absent:
+            print("The project itself is not installed in this environment.")
+            print("(If you moved or renamed the folder, delete .venv and create it again.)")
         print("Run this first:  python scripts/tasks.py setup")
         return False
     return True
@@ -254,48 +252,63 @@ def reset() -> int:
     return _run([*devstack.compose_command(), "down", "-v"])
 
 
-def main(argv: list[str]) -> int:
-    name = argv[1] if len(argv) > 1 else "check"
-    if name not in TASK_NAMES:
-        print(f"Unknown task '{name}'. Available: {', '.join(TASK_NAMES)}")
-        return 2
-    if (
-        name not in ("setup", "env-init", "env-fix", "licences")
-        and name in QUALITY
-        and not _preflight()
-    ):
-        return 1
-    if name == "setup":
-        return setup()
-    if name in QUALITY:
-        for cmd in QUALITY[name]:
+def _sequence(name: str) -> Command:
+    def command(_: list[str]) -> int:
+        for cmd in SEQUENCES[name]:
             if _run(cmd) != 0:
                 print(f"\nFAILED: {name}")
                 return 1
         print(f"\nOK: {name}")
         return 0
-    if name == "env-init":
-        return env_init()
-    if name == "env-fix":
-        return env_fix()
-    if name == "stack-check":
-        return stack_check()
-    if name == "db-check":
-        return db_check()
-    if name == "migrate":
-        return migrate()
-    if name == "db-backup":
-        return db_backup()
-    if name == "db-restore":
-        return db_restore(argv)
-    if name == "reset":
-        return reset()
-    code = _run([*devstack.compose_command(), *STACK[name]])
-    print(f"\n{'OK' if code == 0 else 'FAILED'}: {name}")
-    if code != 0:
-        print("Hint: if you saw 'failed to connect to the docker API', open Docker Desktop,")
-        print("wait until it is ready, and run the command again.")
-    return code
+
+    return command
+
+
+def _stack(name: str) -> Command:
+    def command(_: list[str]) -> int:
+        code = _run([*devstack.compose_command(), *STACK[name]])
+        print(f"\n{'OK' if code == 0 else 'FAILED'}: {name}")
+        if code != 0:
+            print("Hint: if you saw 'failed to connect to the docker API', open Docker Desktop,")
+            print("wait until it is ready, and run the command again.")
+        return code
+
+    return command
+
+
+# The single list of tasks. Adding a task = adding it here (tests check docstring and wiring).
+COMMANDS: dict[str, Command] = {
+    "setup": lambda _: setup(),
+    **{name: _sequence(name) for name in SEQUENCES},
+    **{name: _stack(name) for name in STACK},
+    "env-init": lambda _: env_init(),
+    "env-fix": lambda _: env_fix(),
+    "stack-check": lambda _: stack_check(),
+    "db-check": lambda _: db_check(),
+    "migrate": lambda _: migrate(),
+    "db-backup": lambda _: db_backup(),
+    "db-restore": db_restore,
+    "reset": lambda _: reset(),
+}
+# Tasks that import the project or its tools: they need the environment to be installed first.
+NEEDS_PACKAGES = frozenset(
+    {
+        "lint", "format", "typecheck", "test", "check", "api", "worker",
+        "migrate", "db-check", "stack-check",
+    }
+)  # fmt: skip
+TASK_NAMES = list(COMMANDS)
+
+
+def main(argv: list[str]) -> int:
+    name = argv[1] if len(argv) > 1 else "check"
+    command = COMMANDS.get(name)
+    if command is None:
+        print(f"Unknown task '{name}'. Available: {', '.join(COMMANDS)}")
+        return 2
+    if name in NEEDS_PACKAGES and not _preflight():
+        return 1
+    return command(argv)
 
 
 if __name__ == "__main__":
