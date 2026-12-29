@@ -27,7 +27,7 @@ node_modules/
 # local data (never commit real or customer documents, or model weights)
 knowledge_sources/
 data/
-models/
+/models/
 *.safetensors
 *.gguf
 *.bin
