@@ -655,3 +655,33 @@ notepad "$HOME\tokenizer_report.txt"
 ```powershell
 notepad packages\persian_dari\seeds\glossary_fa_AF.json
 ```
+
+## ۲۲. فاز ۲، قدم‌های 2.7 تا 2.9 — متن مخلوط، ارزیابی و Gate 2
+
+### نصب
+بستهٔ `Advanced-Persian-RAG-Chatbot.zip` را استخراج و محتوایش را در پوشهٔ پروژه کاپی و Replace کنید.
+
+### قدم 2.7 — متن مخلوط و تشخیص زبان
+متن عربی، انگلیسی، لینک و فورمول خراب نمی‌شود.
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit\test_persian_mixed_script.py -v
+```
+انتظار: `19 passed`.
+
+### قدم 2.8 — ابزار ارزیابی
+اندازه می‌گیرد جستجو چقدر بخش درست اسناد را پیدا می‌کند.
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit\test_evaluation.py -v
+.\.venv\Scripts\python.exe scripts\evaluate.py
+```
+انتظار: `13 passed`، و دو سطر که در هر دو `recall@5=0.8617` است (یعنی در حدود ۸۶٪، بخش درست در پنج نتیجهٔ اول است).
+
+### قدم 2.9 — بررسی کامل و Gate 2
+Docker Desktop باز باشد.
+```powershell
+.\.venv\Scripts\python.exe scripts\tasks.py up
+.\.venv\Scripts\python.exe scripts\tasks.py check
+```
+انتظار: `553 passed, 1 skipped` و `OK: check`.
+
+بعد `docs/phase-reports/phase-2.md` را ببینید. اگر موافق هستید، بنویسید «Gate 2 قبول».

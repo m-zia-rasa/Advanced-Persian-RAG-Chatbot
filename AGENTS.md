@@ -34,7 +34,7 @@ Project: **Persian / Afghan Dari RAG Platform** (owner: RASA). Read this file fi
 - Code, commit messages, comments, ADRs, plan documents: **English**. Persian test data, glossary and UI strings stay Persian.
 - **Every step** gets its own section in `docs/HUMAN_TASKS.md` (Dari): what to do, the exact test command for that step, and the expected result (D-043).
 - Every delivered package is named after the project: `Advanced-Persian-RAG-Chatbot.zip` (D-043).
-- Build one step at a time; bundle only tightly dependent steps, and ask the owner before starting a bundle (D-043).
+- Small steps are delivered two or three together; a single large step goes alone (D-047).
 - Ask at most **one** question at a time; propose a default so work is never blocked on a minor choice.
 - Be honest about uncertainty and trade-offs; push back constructively when the owner's request conflicts with the non-negotiables.
 

@@ -4,9 +4,9 @@
 
 ## Current state
 
-- **Current phase:** 2 — Persian/Dari language engine and evaluation harness (Gate 1 PASS 2026-12-30)
-- **Current step:** 2.6 — built; waiting for the owner's check, CI and reading of the glossary seed. Next: 2.7
-- **Last completed step:** 2.5 (owner: 496 passed, 1 skipped; CI green on e51fef0)
+- **Current phase:** 2 — built (2.1–2.9); Gate 2 waits for the owner's run, CI and approval
+- **Current step:** 2.9 — Gate 2 (`docs/phase-reports/phase-2.md`). Next phase: 3, document ingestion
+- **Last completed step:** 2.8 (554 tests collected; sandbox without a database: 416 passed, 138 skipped). Owner confirmed 2.6: all passed; CI green on d823a42
 - **Last updated:** 2026-12-30
 - **Milestone:** none reached yet (M1 after Phase 6, M2 after Phase 8, M3 after Phase 10)
 
@@ -77,10 +77,10 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 - [x] 2.3 ZWNJ, digits, protected identifiers
 - [x] 2.4 Offset mapping
 - [x] 2.5 Tokenization adapter + Hazm evaluation
-- [~] 2.6 Dari locale profile + glossary
-- [ ] 2.7 Mixed-script + language detection
-- [ ] 2.8 Evaluation harness
-- [ ] 2.9 Phase 2 report + Gate 2
+- [x] 2.6 Dari locale profile + glossary
+- [x] 2.7 Mixed-script + language detection
+- [x] 2.8 Evaluation harness
+- [~] 2.9 Phase 2 report + Gate 2
 
 **Phase 3 — Ingestion, parsing, OCR, quality gate**
 - [ ] 3.1 Canonical DocumentArtifact schema
