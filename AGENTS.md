@@ -32,6 +32,9 @@ Project: **Persian / Afghan Dari RAG Platform** (owner: RASA). Read this file fi
 - Talk to the owner in **Persian (Dari)**, in simple language.
 - Anything the owner must do themselves (GitHub, Docker, Vercel, Supabase, API keys, running scripts, Colab/GPU) → write **numbered, small, explicit steps**: where to click/what to type, what they should see, what to do if it fails. Add them to `docs/HUMAN_TASKS.md` (Dari) too.
 - Code, commit messages, comments, ADRs, plan documents: **English**. Persian test data, glossary and UI strings stay Persian.
+- **Every step** gets its own section in `docs/HUMAN_TASKS.md` (Dari): what to do, the exact test command for that step, and the expected result (D-043).
+- Every delivered package is named after the project: `Advanced-Persian-RAG-Chatbot.zip` (D-043).
+- Build one step at a time; bundle only tightly dependent steps, and ask the owner before starting a bundle (D-043).
 - Ask at most **one** question at a time; propose a default so work is never blocked on a minor choice.
 - Be honest about uncertainty and trade-offs; push back constructively when the owner's request conflicts with the non-negotiables.
 

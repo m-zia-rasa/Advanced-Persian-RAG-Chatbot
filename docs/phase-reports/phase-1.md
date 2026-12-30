@@ -1,6 +1,6 @@
 # Phase report: 1 — Platform foundation, identity and tenancy
 
-- **Date:** 2026-12-21 · **Decision:** **READY FOR OWNER APPROVAL** (PASS after the two open items below)
+- **Date:** 2026-12-21 · **Decision:** **PASS** (2026-12-30, see the last section)
 - **Gate:** tenant A cannot read/mutate tenant B via API, runtime DB role, or worker path; CI green; backup baseline documented.
 - **Steps completed:** 1.1–1.9 (1.1–1.3 verified on the owner's machine; 1.4–1.9 verified in the sandbox)
 
@@ -24,3 +24,9 @@
 1. `tasks.py setup` / `db-backup` / `db-restore` were not registered (silent scripted-edit failure, L-015) → one command registry + 41 wiring tests (D-041).
 2. Moved project folder broke `.venv` (L-016) → preflight checks that the project is importable and explains the fix; `HUMAN_TASKS` §18.
 3. Test totals after the fixes: **406 passed** (268 unit + 138 integration) on PostgreSQL 16 + Redis 7.0 in the sandbox. Still open: the owner's run on PostgreSQL 18 + Valkey and the first CI run on GitHub.
+
+## Gate 1 closed — 2026-12-30: PASS
+- Owner's run on Windows with the dev stack (PostgreSQL 18, Valkey): 405 passed, 1 skipped.
+- First GitHub CI runs failed: `packages/rag/db/models/` had been ignored by git (L-017). Fixed in commit `060346e`.
+- CI on `060346e` (PostgreSQL + Valkey services): **406 passed**, 0 skipped; ruff and mypy clean (log pasted by the owner).
+- Remaining known gaps above (real identity provider, S3 backend, runtime-login convenience task, Docker restore drill) move forward unchanged.

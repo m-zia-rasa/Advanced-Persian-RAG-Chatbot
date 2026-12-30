@@ -551,3 +551,52 @@ python -m venv .venv
 5. در GitHub، بخش **Actions** را ببینید و بنویسید اجرای CI سبز است یا قرمز.
 
 وقتی این‌ها تأیید شد، فاز ۱ بسته می‌شود و کار با فاز ۲ ادامه پیدا می‌کند.
+
+## ۱۹. فاز ۲، قدم‌های 2.1 تا 2.4 — یکسان‌سازی متن دری/فارسی
+
+### الف) نصب بسته
+1. فایل `Advanced-Persian-RAG-Chatbot.zip` را دانلود کنید. اگر فایلی با همین نام در Downloads هست، اول آن را پاک کنید، ورنه نام فایل نو `(1)` می‌گیرد. این ZIP فقط فایل‌های نو و تغییرکرده را دارد، نه تمام پروژه را.
+2. PowerShell را در پوشهٔ پروژه باز کنید.
+3. `Expand-Archive -Path "$HOME\Downloads\Advanced-Persian-RAG-Chatbot.zip" -DestinationPath . -Force`
+
+### ب) تست هر قدم
+این تست‌ها به Docker ضرورت ندارند.
+
+### قدم 2.1 — نسخهٔ قواعد
+متن اصلی تغییر نمی‌کند و یک ورودی همیشه همان خروجی را می‌دهد.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit\test_persian_normalizer.py -k "spec or untouched or identical or pinned" -v
+```
+انتظار: `5 passed` (بقیه با عنوان `deselected` نشان داده می‌شوند و این عادی است).
+
+### قدم 2.2 — حرف‌ها و نشانه‌ها
+«ي/ی»، «ك/ک»، کشیده، فاصله‌ها و نشانه‌های پنهان.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit\test_persian_normalizer.py -k "transform or diacritics or tatweel or urls or character_variants" -v
+```
+انتظار: `16 passed` (بقیه با عنوان `deselected` نشان داده می‌شوند و این عادی است).
+
+### قدم 2.3 — نیم‌فاصله، اعداد و کودها
+«می‌شود/میشود/می شود»، اعداد دری و انگلیسی، شمارهٔ تلفن و `*123#`.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit\test_persian_normalizer.py -k "half_space or plural or zwnj_stays or negation or stop_word or digit_forms or leading_zeros or identifiers" -v
+```
+انتظار: `31 passed` (بقیه با عنوان `deselected` نشان داده می‌شوند و این عادی است).
+
+### قدم 2.4 — پیوند با متن اصلی
+هر کلمهٔ پیداشده به جای درست خود در متن اصلی برمی‌گردد.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit\test_persian_normalizer.py -k "offsets or bad_spans or random_text or every_token" -v
+```
+انتظار: `9 passed` (بقیه با عنوان `deselected` نشان داده می‌شوند و این عادی است).
+
+### ج) بررسی کامل و فرستادن به GitHub
+1. Docker Desktop را باز کنید و صبر کنید تا آماده شود.
+2. `.\.venv\Scripts\python.exe scripts\tasks.py up`
+3. `.\.venv\Scripts\python.exe scripts\tasks.py check` — انتظار: `467 passed, 1 skipped` و `OK: check`.
+4. فقط اگر موفق بود: `git add -A` ، سپس `git commit -m "feat(persian): normalizer 1.0.0, variants and offsets; Gate 1 PASS [steps 2.1-2.4]"` ، سپس `git push`.
+5. اگر در هر قدم خطا دیدید، commit نکنید و خروجی کامل را بفرستید.

@@ -61,3 +61,9 @@ Covered by L-009/L-010; the audit writer and worker job helpers are the referenc
 
 ## L-016 · 2026-12-23 · Moving or renaming the project folder breaks `.venv`
 A virtual environment stores absolute paths. After the owner moved the project (new path also contains spaces), the editable install pointed to the old folder: `ModuleNotFoundError: No module named 'rag'`. Fix: delete `.venv`, create it again and run `tasks.py setup`; the preflight now says so. Paths with spaces work (tested). The earlier "pip could not find opentelemetry-api" failure was transient (the same package downloaded normally later; `pip config list` was empty).
+
+## L-017 · 2026-12-30 · An unanchored ignore rule dropped a source package
+`.gitignore` had `models/` (meant for model weights). It also matched `packages/rag/db/models/`, which was never committed: everything passed locally, CI failed on a fresh clone (`No module named 'rag.db.models'`). Ruff skips ignored files too, so they were also never linted. Fix: `/models/` (anchored) and `tests/unit/test_gitignore.py`. Verify deliveries on a **fresh clone**, not on the working tree.
+
+## L-018 · 2026-12-30 · Text-mode stdin adds `\r` on Windows
+`subprocess.run(..., text=True, input=...)` turned `\n` into `\r\n`; `git check-ignore --stdin` kept the `\r`, so file-name patterns could be missed (a false pass). Use `-z` with bytes. The same run showed `models/` ignored again on the owner's machine (ruff checked 69 files instead of 75).
