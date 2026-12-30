@@ -610,7 +610,7 @@ Initial values come from the reference documents (dated 2026-12-07). **Updated 2
 | LLM API | Gemini (free/unpaid) | Content used for improvement + human review; no private data (D-025) | FLAG |
 | LLM API | Groq (free) | No training, ≤30-day logs, ZDR available; tiny token limits (check live page) | VERIFIED terms |
 | LLM API | Hugging Face inference | Not checked | UNVERIFIED |
-| Persian NLP | Hazm (+ Parsivar/custom comparison) | Wrap behind interface; licence/maintenance due at 2.5 | UNVERIFIED |
+| Persian NLP | Hazm (+ Parsivar/custom comparison) | Wrap behind interface; licence/maintenance due at 2.5 | VERIFIED 2026-12-30, not adopted: own rules are the default (D-044, `docs/research/tokenization.md`) |
 | PDF | PyMuPDF | **AGPL-3.0** (commercial licence available) → benchmark only, not a default (D-024) | FLAG |
 | PDF | pypdfium2 | Apache-2.0 / BSD-3 | VERIFIED licence (**new**) |
 | PDF | pdfminer.six / pdfplumber | MIT | VERIFIED licence (**new**) |

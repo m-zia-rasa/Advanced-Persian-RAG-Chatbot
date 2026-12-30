@@ -600,3 +600,32 @@ python -m venv .venv
 3. `.\.venv\Scripts\python.exe scripts\tasks.py check` — انتظار: `467 passed, 1 skipped` و `OK: check`.
 4. فقط اگر موفق بود: `git add -A` ، سپس `git commit -m "feat(persian): normalizer 1.0.0, variants and offsets; Gate 1 PASS [steps 2.1-2.4]"` ، سپس `git push`.
 5. اگر در هر قدم خطا دیدید، commit نکنید و خروجی کامل را بفرستید.
+
+## ۲۰. فاز ۲، قدم 2.5 — جداکردن کلمه‌ها
+
+**هدف:** متن به کلمه‌ها درست جدا شود و معنا عوض نشود (مثلاً «می‌شود» و «نمی‌شود» یکی نشوند).
+
+### نصب
+بستهٔ `Advanced-Persian-RAG-Chatbot.zip` را استخراج و محتوایش را در پوشهٔ پروژه کاپی و Replace کنید.
+
+### تست این قدم
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit\test_persian_tokenization.py -v
+```
+انتظار: `29 passed`.
+
+### بررسی کامل (Docker Desktop باز باشد)
+```powershell
+.\.venv\Scripts\python.exe scripts\tasks.py up
+.\.venv\Scripts\python.exe scripts\tasks.py check
+```
+انتظار: `496 passed, 1 skipped` و `OK: check`.
+
+### اختیاری: مقایسه با Hazm و ابزارهای دیگر
+به انترنت ضرورت دارد. محیط جداگانه **بیرون از پروژه** ساخته می‌شود تا پروژه دست نخورد.
+```powershell
+.\.venv\Scripts\python.exe -m venv "$HOME\rag-tok-venv"
+& "$HOME\rag-tok-venv\Scripts\python.exe" -m pip install hazm==0.12.1 parsivar==0.2.3.1 shekar==1.8.0
+& "$HOME\rag-tok-venv\Scripts\python.exe" scripts\compare_tokenizers.py --out "$HOME\tokenizer_report.txt"
+notepad "$HOME\tokenizer_report.txt"
+```

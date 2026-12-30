@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 
 from persian_dari.spec import NormalizerSpec
-from persian_dari.tokens import Token, tokenize
+from persian_dari.tokens import RuleSegmenter, Segmenter, Token, tokenize
 from persian_dari.transforms import apply_transforms, to_text
 
 
@@ -31,8 +31,18 @@ class NormalizedText:
 
 
 class Normalizer:
-    def __init__(self, spec: NormalizerSpec | None = None) -> None:
+    def __init__(
+        self, spec: NormalizerSpec | None = None, segmenter: Segmenter | None = None
+    ) -> None:
         self.spec = spec or NormalizerSpec()
+        self.segmenter = segmenter or RuleSegmenter()
+
+    @property
+    def spec_id(self) -> str:
+        """Identifies the rules and the word splitter that produced an index."""
+        if self.segmenter.name == RuleSegmenter.name:
+            return self.spec.spec_id
+        return f"{self.spec.spec_id}/tok={self.segmenter.name}"
 
     def normalize(self, text: str) -> NormalizedText:
         cells = apply_transforms(text, self.spec)
@@ -40,7 +50,7 @@ class Normalizer:
         return NormalizedText(
             original=text,
             retrieval_normalized=normalized,
-            lexical_tokens=tokenize(normalized, self.spec),
-            spec_id=self.spec.spec_id,
+            lexical_tokens=tokenize(normalized, self.spec, self.segmenter),
+            spec_id=self.spec_id,
             _spans=tuple((cell.start, cell.end) for cell in cells),
         )
