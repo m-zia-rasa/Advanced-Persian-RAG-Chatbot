@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "tenant_id": "seed-template",
+  "expansion_enabled": true,
+  "entries": [
+    {"canonical": "موتر", "synonyms": ["خودرو"], "misspellings": []},
+    {"canonical": "شفاخانه", "synonyms": ["بیمارستان"], "misspellings": []},
+    {"canonical": "پوهنتون", "synonyms": ["دانشگاه"], "misspellings": []},
+    {"canonical": "پوهنحی", "synonyms": ["دانشکده"], "misspellings": []},
+    {"canonical": "دواخانه", "synonyms": ["داروخانه"], "misspellings": []},
+    {"canonical": "محصل", "synonyms": ["دانشجو"], "misspellings": []},
+    {"canonical": "سرک", "synonyms": ["خیابان"], "misspellings": []},
+    {"canonical": "صنف", "synonyms": ["کلاس"], "misspellings": []}
+  ]
+}

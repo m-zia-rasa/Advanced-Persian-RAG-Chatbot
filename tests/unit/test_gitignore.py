@@ -17,7 +17,8 @@ def test_no_source_file_is_ignored_by_git() -> None:
     files = sorted(
         path.relative_to(ROOT).as_posix()
         for directory in SOURCE_DIRS
-        for path in (ROOT / directory).rglob("*.py")
+        for pattern in ("*.py", "*.json")
+        for path in (ROOT / directory).rglob(pattern)
     )
     assert files
     # Bytes and NUL separators: text mode on Windows would add "\r" to each name (L-018).

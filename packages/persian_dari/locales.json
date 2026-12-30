@@ -1,0 +1,7 @@
+{
+  "default": "fa-AF",
+  "profiles": {
+    "fa-AF": {"name": "دری (افغانستان)", "direction": "rtl", "answer_fallbacks": ["fa-IR"]},
+    "fa-IR": {"name": "فارسی (ایران)", "direction": "rtl", "answer_fallbacks": []}
+  }
+}

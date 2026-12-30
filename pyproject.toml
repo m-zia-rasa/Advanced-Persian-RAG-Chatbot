@@ -41,6 +41,7 @@ where = ["packages"]
 
 [tool.setuptools.package-data]
 "*" = ["py.typed"]
+persian_dari = ["locales.json", "seeds/*.json"]
 
 [tool.pytest.ini_options]
 minversion = "9.0"

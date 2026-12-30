@@ -629,3 +629,29 @@ python -m venv .venv
 & "$HOME\rag-tok-venv\Scripts\python.exe" scripts\compare_tokenizers.py --out "$HOME\tokenizer_report.txt"
 notepad "$HOME\tokenizer_report.txt"
 ```
+
+## ۲۱. فاز ۲، قدم 2.6 — تنظیمات دری و واژه‌نامه
+
+**هدف:** سیستم بداند «موتر» و «خودرو» یک چیز اند، و پیش‌فرض جواب به دری باشد. هر مشتری واژه‌نامهٔ جدا دارد؛ واژه‌نامهٔ خالی هم قبول است.
+
+### نصب
+بستهٔ `Advanced-Persian-RAG-Chatbot.zip` را استخراج و محتوایش را در پوشهٔ پروژه کاپی و Replace کنید.
+
+### تست این قدم
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit\test_persian_glossary.py -v
+```
+انتظار: `25 passed`.
+
+### بررسی کامل (Docker Desktop باز باشد)
+```powershell
+.\.venv\Scripts\python.exe scripts\tasks.py up
+.\.venv\Scripts\python.exe scripts\tasks.py check
+```
+انتظار: `521 passed, 1 skipped` و `OK: check`.
+
+### خواندن واژه‌نامهٔ اولیه (کار شما)
+فایل `packages/persian_dari/seeds/glossary_fa_AF.json` را باز کنید. `canonical` کلمهٔ دری و `synonyms` کلمهٔ ایرانی است. هر جفت نادرست را بگویید، و کلمه‌های مهم کاری خود را هم اگر خواستید اضافه کنید.
+```powershell
+notepad packages\persian_dari\seeds\glossary_fa_AF.json
+```

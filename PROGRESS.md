@@ -5,8 +5,8 @@
 ## Current state
 
 - **Current phase:** 2 — Persian/Dari language engine and evaluation harness (Gate 1 PASS 2026-12-30)
-- **Current step:** 2.6 — Dari locale profile and glossary (2.5 built; waiting for the owner's check and CI)
-- **Last completed step:** 2.5 (497 tests collected; sandbox without a database: 359 passed, 138 skipped). Owner confirmed 2.1–2.4: 467 passed, 1 skipped; CI green on 77ba765
+- **Current step:** 2.6 — built; waiting for the owner's check, CI and reading of the glossary seed. Next: 2.7
+- **Last completed step:** 2.5 (owner: 496 passed, 1 skipped; CI green on e51fef0)
 - **Last updated:** 2026-12-30
 - **Milestone:** none reached yet (M1 after Phase 6, M2 after Phase 8, M3 after Phase 10)
 
@@ -77,7 +77,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 - [x] 2.3 ZWNJ, digits, protected identifiers
 - [x] 2.4 Offset mapping
 - [x] 2.5 Tokenization adapter + Hazm evaluation
-- [ ] 2.6 Dari locale profile + glossary
+- [~] 2.6 Dari locale profile + glossary
 - [ ] 2.7 Mixed-script + language detection
 - [ ] 2.8 Evaluation harness
 - [ ] 2.9 Phase 2 report + Gate 2
