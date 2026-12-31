@@ -685,3 +685,30 @@ Docker Desktop باز باشد.
 انتظار: `553 passed, 1 skipped` و `OK: check`.
 
 بعد `docs/phase-reports/phase-2.md` را ببینید. اگر موافق هستید، بنویسید «Gate 2 قبول».
+
+## ۲۳. فاز ۳، قدم‌های 3.1 و 3.2 — ساختار سند و آپلود امن
+
+### نصب
+بستهٔ `Advanced-Persian-RAG-Chatbot.zip` را استخراج و محتوایش را در پوشهٔ پروژه کاپی و Replace کنید. نصب دوبارهٔ کتابخانه لازم نیست.
+
+### قدم 3.1 — ساختار واحد سند
+هر سند خوانده‌شده، چه Word باشد چه PDF، به یک شکل نگه‌داری می‌شود.
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit\test_document_artifact.py -v
+```
+انتظار: `16 passed`.
+
+### قدم 3.2 — آپلود امن
+فایل خراب رد و فایل مشکوک قرنطینه می‌شود. Docker Desktop باید باز باشد.
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit\test_upload_validation.py -v
+.\.venv\Scripts\python.exe scripts\tasks.py up
+.\.venv\Scripts\python.exe -m pytest tests\integration\test_upload_api.py -v
+```
+انتظار: `38 passed` و سپس `17 passed` (اگر `skipped` بود، Docker روشن نیست).
+
+### بررسی کامل
+```powershell
+.\.venv\Scripts\python.exe scripts\tasks.py check
+```
+انتظار: `624 passed, 1 skipped` و `OK: check`.

@@ -1,6 +1,6 @@
 # Phase report: 2 - Persian/Dari language engine and evaluation harness
 
-- **Date:** 2026-12-30 · **Decision:** READY FOR OWNER APPROVAL (needs the owner's run, CI and a yes)
+- **Date:** 2026-12-30 · **Decision:** PASS - owner approved on 2026-12-31 (owner's checks passed, CI green on 59e9581)
 - **Gate 2:** original text never modified; normalization deterministic + versioned; tests show no meaning reversal; harness can score candidate models on fixed queries.
 - **Steps completed:** 2.1-2.9 (2.1-2.6 confirmed by the owner's runs and CI; 2.7-2.9 verified in the sandbox)
 

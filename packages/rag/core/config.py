@@ -8,7 +8,7 @@ In ``staging``/``prod`` the settings must be complete and safe, otherwise start-
 from functools import lru_cache
 from typing import Any, Literal
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 AppEnv = Literal["dev", "test", "staging", "prod"]
@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     # Object storage: "filesystem" (V1 default); S3-compatible when first needed (D-038)
     object_store_backend: Literal["filesystem"] = "filesystem"
     object_store_path: str = "data/objects"
+
+    # Upload limits (step 3.2)
+    max_upload_bytes: int = Field(default=20 * 1024 * 1024, gt=0)
+    max_tenant_storage_bytes: int = Field(default=1024**3, gt=0)
     s3_endpoint_url: str | None = None
     s3_access_key_id: SecretStr | None = None
     s3_secret_access_key: SecretStr | None = None

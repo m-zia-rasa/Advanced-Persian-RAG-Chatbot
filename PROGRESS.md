@@ -4,10 +4,10 @@
 
 ## Current state
 
-- **Current phase:** 2 — built (2.1–2.9); Gate 2 waits for the owner's run, CI and approval
-- **Current step:** 2.9 — Gate 2 (`docs/phase-reports/phase-2.md`). Next phase: 3, document ingestion
-- **Last completed step:** 2.8 (554 tests collected; sandbox without a database: 416 passed, 138 skipped). Owner confirmed 2.6: all passed; CI green on d823a42
-- **Last updated:** 2026-12-30
+- **Current phase:** 3 — document ingestion, parsing, OCR, quality control (Gate 2 PASS 2026-12-31)
+- **Current step:** 3.3 — job state machine and idempotent worker
+- **Last completed step:** 3.2 (631 tests with a database; built, waiting for the owner's check and CI). Open: PDF page limit (3.6)
+- **Last updated:** 2026-12-31
 - **Milestone:** none reached yet (M1 after Phase 6, M2 after Phase 8, M3 after Phase 10)
 
 ## Blockers / waiting on the owner
@@ -80,11 +80,11 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 - [x] 2.6 Dari locale profile + glossary
 - [x] 2.7 Mixed-script + language detection
 - [x] 2.8 Evaluation harness
-- [~] 2.9 Phase 2 report + Gate 2
+- [x] 2.9 Phase 2 report + Gate 2
 
 **Phase 3 — Ingestion, parsing, OCR, quality gate**
-- [ ] 3.1 Canonical DocumentArtifact schema
-- [ ] 3.2 Upload API, validation, quarantine
+- [x] 3.1 Canonical DocumentArtifact schema
+- [~] 3.2 Upload API, validation, quarantine
 - [ ] 3.3 Ingestion state machine + worker
 - [ ] 3.4 TXT parser
 - [ ] 3.5 DOCX parser
@@ -177,6 +177,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done (Verify passed, report wri
 
 ## Session log (newest first; one line each)
 
+- 2026-12-31 — Gate 2 PASS. Built 3.1 (DocumentArtifact 1.0) and 3.2 (upload API, validation, quarantine; D-048, D-049). Open: PDF page limit (3.6), no malware scanner, no new-revision upload.
 - 2026-12-30 — Gate 1 PASS (CI 406 passed on 060346e after the `.gitignore` fix, L-017). Built 2.1–2.4: `persian_dari` normalizer 1.0.0 (D-042). Known gaps: rule-based baseline tokenizer only; ezafe `خانه‌ی` does not match `خانه`; `Wi-Fi` splits in two; synthetic tests only.
 
 - 2026-12-23 — Owner ran package 1.8–1.9 (commit 7bbc2c2): `Unknown task 'setup'` (my silent-edit bug, L-015) and `No module named 'rag'` (moved folder, L-016). Fixed: task registry + 41 wiring tests + project preflight (D-041); verified real `setup` on empty/moved/space-containing paths; 406 tests green. Chat closed; handoff file `docs/HANDOFF.md` written for a new chat.

@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request, Response
 from starlette.middleware.base import RequestResponseEndpoint
 
 from rag import __version__
+from rag.api.documents import router as documents_router
 from rag.api.errors import register_error_handlers
 from rag.api.health import router as health_router
 from rag.core.config import Settings, get_settings
@@ -41,4 +42,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.middleware("http")(request_id_middleware)
     register_error_handlers(app)
     app.include_router(health_router)
+    app.include_router(documents_router)
     return app
